@@ -88,7 +88,7 @@ const HINTS = {
 };
 const FIXED = (t) => t === 'acabado' || t === 'complemento';
 let autoPref = true; try { autoPref = localStorage.getItem('costeo_auto') !== '0'; } catch (_) {}
-const S = { user: null, admin: false, tab: 'insumos', ingredients: [], recipes: [], catalog: null, base: { t: 28, c: 20 }, sim: { b: '', r: '', a: '', n: 30 }, auto: autoPref, editIng: null, draft: null, typing: false, pending: false, err: '' };
+const S = { user: null, admin: false, tab: 'insumos', ingredients: [], recipes: [], catalog: null, base: { t: 0, c: 0 }, sim: { b: '', r: '', a: '', n: 30 }, auto: autoPref, editIng: null, draft: null, typing: false, pending: false, err: '' };
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -264,7 +264,7 @@ function subscribe() {
   unsubs.push(onSnapshot(collection(db, 'recipes'), s => { S.recipes = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
   unsubs.push(onSnapshot(doc(db, 'catalog', 'current'), s => {
     S.catalog = s.exists() ? s.data() : null;
-    if (S.catalog) S.base = { t: S.catalog.baseTortas ?? 28, c: S.catalog.baseCatering ?? 20 };
+    if (S.catalog) S.base = { t: S.catalog.baseTortas ?? 0, c: S.catalog.baseCatering ?? 0 };
     render();
   }, err));
 }

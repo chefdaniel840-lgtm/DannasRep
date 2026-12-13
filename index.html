@@ -556,7 +556,7 @@
     const firebaseConfigured = !String(FIREBASE_CONFIG.apiKey).startsWith('TU_');
 
     const PRICING = {
-      base: 28,            // Cargo base de tortas (USD)
+      base: 0,             // Cargo base de tortas (USD). 0 = sin cargo; se puede definir en costeo
       depositPct: 0.5,     // Anticipo (50%)
       corpPerBox: 9,       // Precio por caja corporativa (USD)
       showcase: {          // Precios "desde" que se muestran en la vitrina (solo texto)
@@ -569,7 +569,7 @@
         corporativo: { label: 'Corporativo', rate: 3.5 }
       },
       catering: {          // Servicio de catering
-        base: 20,          // Cargo base de logística (USD)
+        base: 0,           // Cargo base de logística (USD). 0 = sin cargo
         perPersonOptions: [3, 4, 6, 8],
         defaultPerPerson: 4,
         items: [           // Precio por bocado/unidad (USD)
@@ -666,6 +666,11 @@
         $('cateringGuestsValue').textContent = guests;
         $('cateringBites').textContent = bites;
         state.total = Math.round(C.base + bites * avg + extras.reduce((s, e) => s + e.price, 0));
+        const cRows = [];
+        if (items.length) cRows.push({ label: 'Bocados · ' + items.map(i => i.name).join(', '), detail: `${bites} × ${fmtMoney(avg)} promedio`, amount: bites * avg });
+        extras.forEach(x => cRows.push({ label: x.name, amount: x.price }));
+        if (C.base > 0) cRows.push({ label: 'Cargo base de logística', amount: C.base });
+        renderBreakdown(cRows, state.total);
         summary = items.length
           ? `Catering: ${guests} invitados · ${bites} bocados · ${items.map(i => i.name).join(', ')}`
           : 'Catering: selecciona al menos un producto';
@@ -700,7 +705,6 @@
         if (PRICING.base > 0) rows.push({ label: 'Cargo base', amount: PRICING.base });
         renderBreakdown(rows, state.total);
       }
-      if (state.mode === 'catering') renderBreakdown(null);
       const half = Math.round(state.total * PRICING.depositPct);
       state.cakeSummary = summary;
       state.orderType = 'cake';
@@ -722,9 +726,10 @@
       const diff = total - rows.reduce((s, r) => s + r.amount, 0);
       if (Math.abs(diff) >= 0.005) rows = rows.concat([{ label: 'Ajuste de redondeo', amount: diff, signed: true }]);
       const amt = (r) => r.amount === 0 ? 'Incluido' : (r.signed ? (r.amount < 0 ? '−' : '+') : '') + fmtMoney(Math.abs(r.amount));
-      box.innerHTML = '<p class="text-[11px] uppercase tracking-[0.18em] text-champagne font-bold mb-1">Así se arma tu precio</p>' +
-        rows.map(r => `<div class="flex justify-between gap-3"><span class="text-cream/80">${e(r.label)}${r.detail ? ` <span class="text-cream/50">(${e(r.detail)})</span>` : ''}</span><span class="font-semibold text-white whitespace-nowrap">${amt(r)}</span></div>`).join('') +
-        `<div class="flex justify-between gap-3 pt-2 mt-1 border-t border-white/15"><span class="font-bold text-white">Total</span><span class="font-bold text-champagne">$${total}</span></div>`;
+      const row = (r) => `<div style="display:flex;justify-content:space-between;gap:12px;color:#FAF6F0"><span style="color:#F3ECE2">${e(r.label)}${r.detail ? ` <span style="color:#D9CDBF">(${e(r.detail)})</span>` : ''}</span><span style="font-weight:600;color:#FFFFFF;white-space:nowrap">${amt(r)}</span></div>`;
+      box.innerHTML = '<p style="font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:#E4B887;font-weight:700;margin:0 0 4px">Así se arma tu precio</p>' +
+        rows.map(row).join('') +
+        `<div style="display:flex;justify-content:space-between;gap:12px;padding-top:8px;margin-top:4px;border-top:1px solid rgba(255,255,255,.25)"><span style="font-weight:700;color:#FFFFFF">Total</span><span style="font-weight:700;color:#E4B887">$${total}</span></div>`;
     }
 
     function renderCateringControls() {
