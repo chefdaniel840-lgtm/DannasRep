@@ -179,7 +179,7 @@
               <p class="text-xs text-cocoa mt-1.5 leading-relaxed">Bizcochos húmedos de vainilla bourbon, chocolate belga o red velvet con buttercream suizo sedoso.</p>
             </div>
             <div class="mt-4 pt-3 border-t border-[#F0E6DA] flex items-center justify-between">
-              <span id="priceTorta" class="text-xs font-bold text-champagne">Desde $4.80 / porción</span>
+              <span id="priceTorta" class="text-xs font-bold text-champagne">Desde $2.50 / porción</span>
               <button onclick="selectSpecialty('tortas', 'boda', 30)" class="text-xs font-bold text-blush hover:text-espresso transition-colors">Cotizar →</button>
             </div>
           </div>
@@ -196,7 +196,7 @@
               <p class="text-xs text-cocoa mt-1.5 leading-relaxed">Donas gourmet, mini tartaletas, choux craquelin, trufas de cacao venezolano y shots de tres leches para recepciones.</p>
             </div>
             <div class="mt-4 pt-3 border-t border-[#F0E6DA] flex items-center justify-between">
-              <span id="priceCatering" class="text-xs font-bold text-champagne">Desde 30 bocados</span>
+              <span id="priceCatering" class="text-xs font-bold text-champagne">A partir de $10</span>
               <button onclick="selectSpecialty('catering', null, 40)" class="text-xs font-bold text-blush hover:text-espresso transition-colors">Cotizar →</button>
             </div>
           </div>
@@ -278,7 +278,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2.5">5. Complementos para tu Torta</label>
-              <div class="grid sm:grid-cols-2 gap-2.5">
+              <div id="tortaExtras" class="grid sm:grid-cols-2 gap-2.5">
                 <label class="flex items-center gap-3 p-3 rounded-2xl bg-cream border border-[#E5D9CA] cursor-pointer hover:border-champagne">
                   <input type="checkbox" class="quote-extra accent-blush w-4 h-4" value="14" data-name="Topper Acrílico Dorado" />
                   <span class="text-xs font-medium text-espresso flex-1">Topper Acrílico Dorado</span>
@@ -552,6 +552,10 @@
       base: 28,            // Cargo base de tortas (USD)
       depositPct: 0.5,     // Anticipo (50%)
       corpPerBox: 9,       // Precio por caja corporativa (USD)
+      showcase: {          // Precios "desde" que se muestran en la vitrina (solo texto)
+        tortaFromPerServing: 2.5,
+        cateringFrom: 10
+      },
       occasions: {         // Tortas: tarifa por porción (USD)
         cumple:      { label: 'Cumpleaños',  rate: 3.8 },
         boda:        { label: 'Boda / Gala', rate: 4.8 },
@@ -587,6 +591,7 @@
     const $ = (id) => document.getElementById(id);
     const state = {
       mode: 'tortas',               // 'tortas' | 'catering'
+      catalog: false, catalogCatering: false, minTorta: 0,   // precios que llegan del catálogo de costeo
       occasion: 'cumple', servings: 30, total: 142, cakeSummary: '',
       orderType: 'cake',            // 'cake' | 'corporate'
       selected: null,               // { y, m, d }
@@ -661,10 +666,16 @@
         state.servings = parseInt(servingsSlider.value, 10);
         $('servingsValue').textContent = state.servings;
         let extras = 0;
-        extraCheckboxes.forEach(cb => { if (cb.checked) extras += parseFloat(cb.value); });
-        state.total = Math.round(PRICING.base + state.servings * occ.rate + parseFloat(flavorSelect.value) + parseFloat(finishSelect.value) + extras);
+        document.querySelectorAll('.quote-extra').forEach(cb => { if (cb.checked) extras += parseFloat(cb.value); });
+        // Con catálogo: el sabor trae su precio por porción y el acabado un precio fijo. Sin catálogo: tarifa por ocasión + recargos.
+        const unit = state.catalog ? parseFloat(flavorSelect.value) : occ.rate;
+        const flavorAdd = state.catalog ? 0 : parseFloat(flavorSelect.value);
+        state.total = Math.round(PRICING.base + state.servings * unit + flavorAdd + parseFloat(finishSelect.value) + extras);
         const finishName = finishSelect.options[finishSelect.selectedIndex].text.split(' (+')[0];
-        summary = `${state.servings} porciones · ${occ.label} · ${finishName}`;
+        const flavorName = flavorSelect.options[flavorSelect.selectedIndex].dataset.name;
+        summary = state.catalog && flavorName
+          ? `${state.servings} porciones · ${occ.label} · ${flavorName} · ${finishName}`
+          : `${state.servings} porciones · ${occ.label} · ${finishName}`;
       }
       const half = Math.round(state.total * PRICING.depositPct);
       state.cakeSummary = summary;
@@ -687,9 +698,11 @@
         `<label class="${box}"><input id="cat-extra-${e.id}" type="checkbox" class="accent-blush w-4 h-4" /><span class="text-xs font-medium text-espresso flex-1">${e.name}</span><span class="shrink-0 whitespace-nowrap text-xs font-bold text-champagne">+$${e.price}</span></label>`).join('');
       $('cateringPerPerson').innerHTML = C.perPersonOptions.map(n =>
         `<option value="${n}" ${n === C.defaultPerPerson ? 'selected' : ''}>${n} bocados por persona</option>`).join('');
-      const onChange = () => recalculateQuote();
-      $('panelCatering').addEventListener('input', onChange);
-      $('panelCatering').addEventListener('change', onChange);
+      if (!renderCateringControls.bound) {
+        renderCateringControls.bound = true;
+        $('panelCatering').addEventListener('input', () => recalculateQuote());
+        $('panelCatering').addEventListener('change', () => recalculateQuote());
+      }
     }
 
     function setMode(mode) {
@@ -744,12 +757,13 @@
     // Precios "desde" de la vitrina, calculados con PRICING para que siempre coincidan con el cotizador
     function updateShowcasePrices() {
       const minServ = parseInt(servingsSlider.min, 10);
-      $('priceHero').textContent = `Desde $${Math.round(PRICING.base + minServ * PRICING.occasions.cumple.rate)}`;
-      $('priceTorta').textContent = `Desde $${PRICING.occasions.boda.rate.toFixed(2)} / porción`;
+      $('priceHero').textContent = `Desde $${Math.round(PRICING.base + minServ * (state.catalog ? state.minTorta : PRICING.occasions.cumple.rate))}`;
+      $('priceTorta').textContent = `Desde $${(state.catalog ? state.minTorta : PRICING.showcase.tortaFromPerServing).toFixed(2)} / porción`;
       const C = PRICING.catering;
       const minBites = parseInt($('cateringGuests').min, 10) * Math.min(...C.perPersonOptions);
-      const cheapest = Math.min(...C.items.map(i => i.price));
-      $('priceCatering').textContent = `Desde ${minBites} bocados · $${Math.round(C.base + minBites * cheapest)}`;
+      $('priceCatering').textContent = state.catalogCatering
+        ? `A partir de $${Math.round(C.base + minBites * Math.min(...C.items.map(i => i.price)))}`
+        : `A partir de $${PRICING.showcase.cateringFrom}`;
       const minBoxes = parseInt($('corpQtySlider').min, 10);
       $('priceCorp').textContent = `Lotes desde ${minBoxes} uds · $${minBoxes * PRICING.corpPerBox}`;
     }
@@ -1100,6 +1114,40 @@
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAccount(); });
 
+    /* ---------- Catálogo de precios (lo publica la herramienta de costeo) ---------- */
+    const priceFmt = (n) => Number(n).toFixed(2).replace(/\.00$/, '');
+    function applyCatalog(c) {
+      if (!c) return;
+      if (Number.isFinite(c.baseTortas)) PRICING.base = c.baseTortas;
+      if (Number.isFinite(c.baseCatering)) PRICING.catering.base = c.baseCatering;
+
+      if (c.tortas && c.tortas.length) {
+        state.catalog = true;
+        state.minTorta = Math.min(...c.tortas.map(t => t.price));
+        $('flavorSelect').innerHTML = c.tortas.map(t => `<option value="${t.price}" data-name="${esc(t.name)}">${esc(t.name)} · $${priceFmt(t.price)} / porción</option>`).join('');
+        $('finishSelect').innerHTML = '<option value="0">Acabado básico incluido</option>' +
+          (c.acabados || []).map(a => `<option value="${a.price}">${esc(a.name)} (+$${priceFmt(a.price)})</option>`).join('');
+      }
+      if (c.complementos && c.complementos.length) {
+        const host = $('tortaExtras');
+        host.innerHTML = c.complementos.map(x =>
+          `<label class="flex items-center gap-3 p-3 rounded-2xl bg-cream border border-[#E5D9CA] cursor-pointer hover:border-champagne"><input type="checkbox" class="quote-extra accent-blush w-4 h-4" value="${x.price}" data-name="${esc(x.name)}" /><span class="text-xs font-medium text-espresso flex-1">${esc(x.name)}</span><span class="shrink-0 whitespace-nowrap text-xs font-bold text-champagne">+$${priceFmt(x.price)}</span></label>`).join('');
+        host.querySelectorAll('input').forEach(cb => cb.addEventListener('change', recalculateQuote));
+      }
+      if (c.pasabocas && c.pasabocas.length) {
+        state.catalogCatering = true;
+        PRICING.catering.items = c.pasabocas.map((p, i) => ({ id: p.id, name: p.name, price: p.price, checked: i < 2 }));
+        renderCateringControls();
+      }
+      updateShowcasePrices();
+      recalculateQuote();
+    }
+    window.addEventListener('danna-firebase-ready', () => {
+      if (window.dannaBackend && window.dannaBackend.loadCatalog) {
+        window.dannaBackend.loadCatalog().then(applyCatalog).catch(e => console.warn('Catálogo de precios no disponible', e));
+      }
+    });
+
     /* ---------- Imágenes: respaldo si una foto no carga ---------- */
     document.querySelectorAll('img[data-photo]').forEach(img => {
       img.addEventListener('error', () => { img.style.display = 'none'; });
@@ -1176,7 +1224,8 @@
             return loadProfile(cred.user);
           },
           logout() { return A.signOut(auth); },
-          reset(email) { return A.sendPasswordResetEmail(auth, email); }
+          reset(email) { return A.sendPasswordResetEmail(auth, email); },
+          async loadCatalog() { const s = await F.getDoc(F.doc(db, 'catalog', 'current')); return s.exists() ? s.data() : null; }
         };
         window.dispatchEvent(new Event('danna-firebase-ready'));
       } catch (e) {

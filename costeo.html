@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>DANNA · Costeo de recetas y precios</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--cream:#FAF6F0;--oat:#F3ECE2;--ink:#1E1917;--cocoa:#6E5F58;--blush:#C88D94;--blushSoft:#F6E7E9;--gold:#C49A5E;--line:#E5D9CA;--sage:#6D8A74;--red:#B4445A}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font:14px/1.45 'Plus Jakarta Sans',system-ui,sans-serif}
+  h1,h2,h3{margin:0;font-family:'Cormorant Garamond',Georgia,serif}
+  h2{font-size:24px;margin-bottom:12px}h3{font-size:18px;margin:16px 0 8px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .brand{font-family:'Cormorant Garamond',serif;font-weight:700;font-size:26px;letter-spacing:3px}.brand small{font:600 11px 'Plus Jakarta Sans';letter-spacing:2px;color:var(--gold);margin-left:8px;text-transform:uppercase}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px;min-width:0}
+  .split{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px;align-items:start}
+  @media(max-width:820px){.split{grid-template-columns:1fr}}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:10px 0}
+  label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--cocoa)}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--cream);font:inherit;font-size:14px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:500}
+  input:focus,select:focus{outline:none;border-color:var(--blush)}
+  .btn{padding:10px 18px;border:0;border-radius:999px;background:var(--blush);color:#fff;font:700 13px 'Plus Jakarta Sans';cursor:pointer}
+  .btn:hover{background:#b87b82}.btn.ghost{background:var(--cream);color:var(--ink);border:1px solid var(--line)}.btn.danger{background:#fff;color:var(--red);border:1px solid var(--red)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}.tabs button{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:#fff;font:700 13px 'Plus Jakarta Sans';cursor:pointer;color:var(--cocoa)}
+  .tabs button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+  table{width:100%;border-collapse:collapse}.tbl td,.tbl th{padding:9px 6px;border-bottom:1px solid #F0E6DA;text-align:left;vertical-align:middle}.tbl th{font-size:11px;text-transform:uppercase;color:var(--cocoa)}.r{text-align:right!important}
+  .mini td{padding:6px 0;border-bottom:1px dashed #EFE5D8}.mini td:last-child{text-align:right;font-weight:700}.mini .big td{font-size:18px;color:var(--blush);border-bottom:0;padding:10px 0}
+  .muted{color:var(--cocoa);font-size:12px}.warn{color:var(--red);font-weight:700;font-size:12px}
+  .item{display:flex;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:12px;background:var(--cream);cursor:pointer;font:600 13px 'Plus Jakarta Sans';text-align:left}
+  .item.on{border-color:var(--blush);background:var(--blushSoft)}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.head h2{margin:0}
+  .line{display:grid;grid-template-columns:minmax(0,1fr) 110px 40px 32px;gap:8px;align-items:center;margin-bottom:8px}
+  .x{border:0;background:none;color:var(--red);font-size:16px;cursor:pointer}
+  .chk{flex-direction:row;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);margin:10px 0}.chk input{width:auto}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:11px 20px;border-radius:999px;font-weight:600;font-size:12px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:20;max-width:90vw;text-align:center}
+  #toast.on{opacity:1}
+  .center{max-width:380px;margin:40px auto}code{background:var(--oat);padding:2px 6px;border-radius:6px;word-break:break-all}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">DANNA<small>Costeo</small></div><div id="who"></div></header>
+<main id="app"><p class="muted">Cargando…</p></main>
+<div id="toast" role="status"></div>
+
+<script>
+  // Si Firebase no logra cargar (vista previa del chat, archivo abierto desde la carpeta, sin internet), avisa en vez de quedarse en "Cargando…".
+  setTimeout(function () {
+    var app = document.getElementById('app');
+    if (app && !app.dataset.ready) {
+      app.innerHTML = '<section class="card center"><h2>No se pudo conectar</h2><p>Esta herramienta necesita conectarse a Firebase y no puede hacerlo desde la vista previa del chat ni abriendo el archivo directamente desde tu computadora.</p><p>Publícala con Firebase Hosting y ábrela desde tu dirección, por ejemplo <code>https://danna-spattis.web.app/costeo.html</code>.</p></section>';
+    }
+  }, 7000);
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyD3KQ_QAnKCbzjZUUVucqHKkw2sS7seHW4',
+  authDomain: 'danna-spattis.firebaseapp.com',
+  projectId: 'danna-spattis',
+  storageBucket: 'danna-spattis.firebasestorage.app',
+  messagingSenderId: '825527008769',
+  appId: '1:825527008769:web:01bf22f837f8fff6c94a00'
+};
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app); auth.languageCode = 'es';
+const db = getFirestore(app);
+
+const TYPES = {
+  torta:       { label: 'Torta (precio por porción)',    unit: 'porción', group: 'Tortas · por porción' },
+  acabado:     { label: 'Acabado (precio fijo por torta)', unit: 'torta',   group: 'Acabados · precio fijo' },
+  pasabocas:   { label: 'Pasabocas (precio por unidad)',  unit: 'unidad',  group: 'Pasabocas · por unidad' },
+  complemento: { label: 'Complemento (precio fijo)',      unit: 'unidad',  group: 'Complementos · precio fijo' }
+};
+const FIXED = (t) => t === 'acabado' || t === 'complemento';
+let autoPref = true; try { autoPref = localStorage.getItem('costeo_auto') !== '0'; } catch (_) {}
+const S = { user: null, admin: false, tab: 'insumos', ingredients: [], recipes: [], catalog: null, base: { t: 28, c: 20 }, auto: autoPref, editIng: null, draft: null, typing: false, pending: false, err: '' };
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => '$' + (Math.round((+n || 0) * 100) / 100).toFixed(2);
+const num4 = (n) => (+n).toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'es');
+const ingById = (id) => S.ingredients.find(i => i.id === id);
+const unitCost = (i) => i.qty > 0 ? i.price / i.qty : 0;
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3500); }
+
+/* ---------- Cálculo de costos (se recalcula siempre con los precios actuales de los insumos) ---------- */
+function stats(r) {
+  let missing = 0;
+  const ing = (r.lines || []).reduce((s, l) => {
+    const i = ingById(l.ingredientId);
+    if (!i) { if (l.ingredientId || +l.qty) missing++; return s; }
+    return s + (+l.qty || 0) * unitCost(i);
+  }, 0);
+  const total = ing + (+r.packaging || 0) + (+r.labor || 0);
+  const y = FIXED(r.type) ? 1 : Math.max(+r.yield || 1, 1e-9);
+  const perUnit = total / y;
+  const price = Math.round(perUnit * (1 + (+r.markup || 0) / 100) * 100) / 100;
+  return { ing, total, perUnit, price, missing };
+}
+function buildCatalog() {
+  const by = (t) => S.recipes.filter(r => r.type === t).map(r => ({ id: r.id, name: r.name, price: stats(r).price })).filter(x => x.price > 0).sort(byName);
+  return { tortas: by('torta'), acabados: by('acabado'), pasabocas: by('pasabocas'), complementos: by('complemento'), baseTortas: +S.base.t || 0, baseCatering: +S.base.c || 0 };
+}
+async function publish(auto) {
+  try {
+    await setDoc(doc(db, 'catalog', 'current'), { ...buildCatalog(), updatedAt: serverTimestamp() });
+    toast(auto ? 'Precios actualizados en la web automáticamente.' : 'Precios publicados en la web.');
+  } catch (e) { console.error(e); toast('No se pudo publicar: ' + (e.code || e.message)); }
+}
+let pubT; const schedulePublish = () => { if (!S.auto) return; clearTimeout(pubT); pubT = setTimeout(() => publish(true), 1200); };
+
+/* ---------- Vistas ---------- */
+function loginHtml() {
+  return `<section class="card center"><h2>Acceso</h2><form id="loginForm"><div class="row" style="grid-template-columns:1fr">
+    <label>Correo<input name="email" type="email" autocomplete="email" required></label>
+    <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label></div>
+    ${S.err ? `<p class="warn">${esc(S.err)}</p>` : ''}<button class="btn" type="submit">Entrar</button></form></section>`;
+}
+function noAccessHtml() {
+  return `<section class="card center"><h2>Sin permiso</h2><p>Esta cuenta aún no es administradora. En Firestore crea la colección <b>admins</b> y dentro un documento cuyo ID sea este UID:</p><p><code>${esc(S.user.uid)}</code></p><p class="muted">Luego recarga esta página.</p></section>`;
+}
+function tabsHtml() {
+  const t = (k, l) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}</button>`;
+  return `<div class="tabs">${t('insumos', '1. Insumos')}${t('recetas', '2. Recetas')}${t('publicar', '3. Publicar')}</div>`;
+}
+function insumosHtml() {
+  const e = S.editIng ? ingById(S.editIng) : null;
+  const rows = S.ingredients.map(i => `<tr><td>${esc(i.name)}</td><td>${num4(i.qty)} ${esc(i.unit)} → ${money(i.price)}</td><td class="r"><b>$${num4(unitCost(i))}</b> / ${esc(i.unit)}</td>
+    <td class="r"><button class="btn ghost" data-act="ing-edit" data-id="${i.id}">Editar</button> <button class="btn danger" data-act="ing-del" data-id="${i.id}">✕</button></td></tr>`).join('');
+  return `<section class="card"><h2>${e ? 'Editar insumo' : 'Nuevo insumo'}</h2>
+    <form id="ingForm"><div class="row">
+      <label>Nombre<input name="name" required value="${esc(e?.name)}" placeholder="Ej: Harina de trigo"></label>
+      <label>Unidad<select name="unit">${['g', 'ml', 'ud'].map(u => `<option ${e?.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
+      <label>Cantidad del paquete<input name="qty" type="number" min="0" step="any" required value="${e?.qty ?? ''}" placeholder="1000"></label>
+      <label>Precio del paquete (USD)<input name="price" type="number" min="0" step="any" required value="${e?.price ?? ''}" placeholder="1.80"></label></div>
+      <div class="actions"><button class="btn" type="submit">Guardar insumo</button>${e ? '<button class="btn ghost" type="button" data-act="ing-cancel">Cancelar</button>' : ''}</div>
+      <p class="muted">Ejemplo: harina, paquete de 1000 g a $1.80 → el costo por gramo se calcula solo.</p></form></section>
+    <section class="card"><h2>Insumos (${S.ingredients.length})</h2>${rows ? `<div style="overflow-x:auto"><table class="tbl"><tr><th>Insumo</th><th>Compra</th><th class="r">Costo por unidad</th><th></th></tr>${rows}</table></div>` : '<p class="muted">Aún no hay insumos. Agrega el primero arriba.</p>'}</section>`;
+}
+function recetasHtml() {
+  const groups = Object.keys(TYPES).map(t => {
+    const rs = S.recipes.filter(r => r.type === t).sort(byName); if (!rs.length) return '';
+    return `<h3>${TYPES[t].group}</h3>` + rs.map(r => `<button class="item${S.draft && S.draft.id === r.id ? ' on' : ''}" data-act="rec-edit" data-id="${r.id}"><span>${esc(r.name)}</span><b>${money(stats(r).price)}</b></button>`).join('');
+  }).join('');
+  return `<div class="split"><section class="card"><div class="head"><h2>Recetas</h2><button class="btn" data-act="rec-new">+ Nueva</button></div>${groups || '<p class="muted">Aún no hay recetas.</p>'}</section>
+    ${S.draft ? editorHtml() : '<section class="card"><p class="muted">Elige una receta de la lista o crea una nueva.</p></section>'}</div>`;
+}
+function statsHtml(d) {
+  const s = stats(d), u = TYPES[d.type].unit, margin = s.price > 0 ? (s.price - s.perUnit) / s.price * 100 : 0;
+  return `<table class="mini"><tr><td>Insumos</td><td>${money(s.ing)}</td></tr><tr><td>Empaque + mano de obra</td><td>${money((+d.packaging || 0) + (+d.labor || 0))}</td></tr>
+    <tr><td>Costo total de la receta</td><td>${money(s.total)}</td></tr><tr><td>Costo por ${u}</td><td>${money(s.perUnit)}</td></tr>
+    <tr class="big"><td>Precio por ${u}</td><td>${money(s.price)}</td></tr><tr><td>Margen real sobre el precio</td><td>${margin.toFixed(0)}%</td></tr></table>
+    ${s.missing ? '<p class="warn">Hay insumos sin seleccionar o que ya no existen.</p>' : ''}`;
+}
+function editorHtml() {
+  const d = S.draft, fixed = FIXED(d.type);
+  const opts = (sel) => '<option value="">— elige insumo —</option>' + S.ingredients.map(i => `<option value="${i.id}" ${i.id === sel ? 'selected' : ''}>${esc(i.name)}</option>`).join('');
+  const lines = d.lines.map((l, i) => { const ing = ingById(l.ingredientId); return `<div class="line"><select data-l="ingredientId" data-i="${i}">${opts(l.ingredientId)}</select>
+    <input data-l="qty" data-i="${i}" type="number" min="0" step="any" value="${l.qty}" placeholder="Cant."><span class="muted">${ing ? esc(ing.unit) : ''}</span><button class="x" data-act="line-del" data-i="${i}" title="Quitar">✕</button></div>`; }).join('');
+  return `<section class="card"><h2>${d.id ? 'Editar receta' : 'Nueva receta'}</h2>
+    <div class="row"><label>Nombre<input data-f="name" value="${esc(d.name)}" placeholder="Ej: Vainilla Bourbon"></label>
+      <label>Tipo<select data-f="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${d.type === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
+      ${fixed ? '' : `<label>Rinde (${TYPES[d.type].unit}s por receta)<input data-f="yield" type="number" min="1" step="any" value="${d.yield}"></label>`}</div>
+    <h3>Insumos de la receta completa</h3>${lines}<button class="btn ghost" data-act="line-add">+ Agregar insumo</button>
+    <div class="row"><label>Empaque y otros (USD)<input data-f="packaging" type="number" min="0" step="any" value="${d.packaging}"></label>
+      <label>Mano de obra (USD)<input data-f="labor" type="number" min="0" step="any" value="${d.labor}"></label>
+      <label>Ganancia (% sobre el costo)<input data-f="markup" type="number" min="0" step="any" value="${d.markup}"></label></div>
+    <div id="stats">${statsHtml(d)}</div>
+    <div class="actions"><button class="btn" data-act="rec-save">Guardar receta</button>${d.id ? '<button class="btn danger" data-act="rec-del">Eliminar</button>' : ''}<button class="btn ghost" data-act="rec-cancel">Cerrar</button></div></section>`;
+}
+function publicarHtml() {
+  const c = buildCatalog();
+  const sec = (t, arr, u) => arr.length ? `<h3>${t}</h3><table class="tbl">${arr.map(x => `<tr><td>${esc(x.name)}</td><td class="r"><b>${money(x.price)}</b> ${u}</td></tr>`).join('')}</table>` : '';
+  const body = sec('Tortas', c.tortas, '/ porción') + sec('Acabados', c.acabados, 'fijo') + sec('Pasabocas', c.pasabocas, '/ unidad') + sec('Complementos', c.complementos, 'fijo');
+  const last = S.catalog?.updatedAt?.toDate ? S.catalog.updatedAt.toDate().toLocaleString('es') : 'nunca';
+  return `<section class="card"><h2>Publicar precios en la web</h2><p class="muted">Último envío a la web: <b>${esc(last)}</b></p>
+    <label class="chk"><input id="autoPub" type="checkbox" ${S.auto ? 'checked' : ''}> Publicar automáticamente al guardar cualquier costo o receta</label>
+    <div class="row"><label>Cargo base tortas (USD)<input data-base="t" type="number" min="0" step="any" value="${S.base.t}"></label>
+      <label>Cargo base catering (USD)<input data-base="c" type="number" min="0" step="any" value="${S.base.c}"></label></div>
+    <button class="btn" data-act="publish">Publicar ahora</button></section>
+    <section class="card"><h2>Lo que verá la web</h2>${body || '<p class="muted">Crea recetas con precio para poder publicarlas.</p>'}</section>`;
+}
+
+function render() {
+  if (S.typing && S.admin) { S.pending = true; refreshStats(); return; }
+  S.pending = false;
+  $('#app').dataset.ready = '1';
+  $('#who').innerHTML = S.user ? `<span class="muted">${esc(S.user.email)}</span> <button class="btn ghost" data-act="logout">Salir</button>` : '';
+  $('#app').innerHTML = !S.user ? loginHtml() : !S.admin ? noAccessHtml()
+    : tabsHtml() + (S.tab === 'insumos' ? insumosHtml() : S.tab === 'recetas' ? recetasHtml() : publicarHtml());
+}
+function refreshStats() { const el = $('#stats'); if (el && S.draft) el.innerHTML = statsHtml(S.draft); }
+
+/* ---------- Datos en tiempo real ---------- */
+let unsubs = [];
+const unsubscribe = () => { unsubs.forEach(u => u()); unsubs = []; };
+function subscribe() {
+  const err = (e) => { console.error(e); toast('Error de datos: ' + (e.code || e.message)); };
+  unsubs.push(onSnapshot(collection(db, 'ingredients'), s => { S.ingredients = s.docs.map(d => ({ id: d.id, ...d.data() })).sort(byName); render(); }, err));
+  unsubs.push(onSnapshot(collection(db, 'recipes'), s => { S.recipes = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
+  unsubs.push(onSnapshot(doc(db, 'catalog', 'current'), s => {
+    S.catalog = s.exists() ? s.data() : null;
+    if (S.catalog) S.base = { t: S.catalog.baseTortas ?? 28, c: S.catalog.baseCatering ?? 20 };
+    render();
+  }, err));
+}
+onAuthStateChanged(auth, async (u) => {
+  unsubscribe(); S.user = u; S.admin = false; S.typing = false; S.err = '';
+  if (u) { try { S.admin = (await getDoc(doc(db, 'admins', u.uid))).exists(); } catch (e) { console.error(e); } if (S.admin) subscribe(); }
+  render();
+});
+
+/* ---------- Eventos ---------- */
+const newDraft = () => ({ id: null, name: '', type: 'torta', yield: 10, lines: [{ ingredientId: '', qty: 0 }], packaging: 0, labor: 0, markup: 100 });
+
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  if (e.target.id === 'loginForm') {
+    try { await signInWithEmailAndPassword(auth, String(f.get('email')).trim(), String(f.get('password'))); }
+    catch (err) { S.err = 'Correo o contraseña incorrectos.'; render(); }
+  } else if (e.target.id === 'ingForm') {
+    const data = { name: String(f.get('name')).trim(), unit: f.get('unit'), qty: +f.get('qty'), price: +f.get('price'), updatedAt: serverTimestamp() };
+    if (!data.name || !(data.qty > 0) || f.get('price') === '' || !(data.price >= 0)) return toast('Completa nombre, cantidad (mayor a 0) y precio.');
+    try {
+      if (S.editIng) await setDoc(doc(db, 'ingredients', S.editIng), data); else await addDoc(collection(db, 'ingredients'), data);
+      S.editIng = null; S.typing = false; render(); toast('Insumo guardado. Las recetas se recalcularon.'); schedulePublish();
+    } catch (err) { console.error(err); toast('No se pudo guardar: ' + (err.code || err.message)); }
+  }
+});
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+  try {
+    if (a === 'logout') { await signOut(auth); }
+    else if (a === 'tab') { S.tab = b.dataset.tab; S.typing = false; render(); }
+    else if (a === 'ing-edit') { S.editIng = id; S.typing = false; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else if (a === 'ing-cancel') { S.editIng = null; S.typing = false; render(); }
+    else if (a === 'ing-del') {
+      const used = S.recipes.filter(r => (r.lines || []).some(l => l.ingredientId === id)).length;
+      if (!confirm(used ? `Este insumo se usa en ${used} receta(s). ¿Eliminarlo de todos modos?` : '¿Eliminar este insumo?')) return;
+      await deleteDoc(doc(db, 'ingredients', id)); schedulePublish();
+    }
+    else if (a === 'rec-new') { S.draft = newDraft(); S.typing = false; render(); }
+    else if (a === 'rec-edit') { const r = S.recipes.find(x => x.id === id); S.draft = { id: r.id, name: r.name, type: r.type, yield: r.yield || 1, lines: (r.lines || []).map(l => ({ ...l })), packaging: r.packaging || 0, labor: r.labor || 0, markup: r.markup || 0 }; S.typing = false; render(); }
+    else if (a === 'rec-cancel') { S.draft = null; S.typing = false; render(); }
+    else if (a === 'line-add') { S.draft.lines.push({ ingredientId: '', qty: 0 }); S.typing = false; render(); }
+    else if (a === 'line-del') { S.draft.lines.splice(+b.dataset.i, 1); S.typing = false; render(); }
+    else if (a === 'rec-save') {
+      const d = S.draft;
+      if (!d.name.trim()) return toast('Ponle un nombre a la receta.');
+      const lines = d.lines.filter(l => l.ingredientId && +l.qty > 0).map(l => ({ ingredientId: l.ingredientId, qty: +l.qty }));
+      if (!lines.length) return toast('Agrega al menos un insumo con cantidad.');
+      const data = { name: d.name.trim(), type: d.type, yield: FIXED(d.type) ? 1 : (+d.yield || 1), lines, packaging: +d.packaging || 0, labor: +d.labor || 0, markup: +d.markup || 0, updatedAt: serverTimestamp() };
+      if (d.id) await setDoc(doc(db, 'recipes', d.id), data); else d.id = (await addDoc(collection(db, 'recipes'), data)).id;
+      d.lines = lines; S.typing = false; render(); toast('Receta guardada.'); schedulePublish();
+    }
+    else if (a === 'rec-del') {
+      if (!confirm('¿Eliminar esta receta?')) return;
+      await deleteDoc(doc(db, 'recipes', S.draft.id)); S.draft = null; S.typing = false; render(); schedulePublish();
+    }
+    else if (a === 'publish') { await publish(false); }
+  } catch (err) { console.error(err); toast('Error: ' + (err.code || err.message)); }
+});
+
+document.addEventListener('input', (e) => {
+  const t = e.target, d = S.draft; if (!d) return;
+  if (t.dataset.f) {
+    const k = t.dataset.f;
+    d[k] = (k === 'name' || k === 'type') ? t.value : (parseFloat(t.value) || 0);
+    if (k === 'type') { if (FIXED(d.type)) d.yield = 1; else if (!(d.yield >= 1)) d.yield = 10; S.typing = false; render(); return; }
+    refreshStats();
+  } else if (t.dataset.l) {
+    const i = +t.dataset.i;
+    d.lines[i][t.dataset.l] = t.dataset.l === 'qty' ? (parseFloat(t.value) || 0) : t.value;
+    if (t.dataset.l === 'ingredientId') { S.typing = false; render(); return; }
+    refreshStats();
+  }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'autoPub') {
+    S.auto = t.checked; try { localStorage.setItem('costeo_auto', S.auto ? '1' : '0'); } catch (_) {}
+    if (S.auto) schedulePublish();
+  } else if (t.dataset.base) { S.base[t.dataset.base] = +t.value || 0; schedulePublish(); }
+});
+document.addEventListener('focusin', (e) => { if (e.target.matches('input,select,textarea')) S.typing = true; });
+document.addEventListener('focusout', () => setTimeout(() => {
+  const a = document.activeElement;
+  if (!a || !a.matches('input,select,textarea')) { S.typing = false; if (S.pending) render(); }
+}, 60));
+</script>
+</body>
+</html>
