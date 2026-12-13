@@ -34,6 +34,8 @@
     input[type="range"]::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:#C88D94; border:3px solid #fff; box-shadow:0 4px 12px rgba(200,141,148,.45); cursor:pointer; }
     .editorial-card { background:#fff; border:1px solid #EAE0D5; box-shadow:0 18px 45px -20px rgba(30,25,23,.08); transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease; }
     .editorial-card:hover { border-color:#D7C3AA; box-shadow:0 24px 55px -18px rgba(30,25,23,.12); }
+    .editorial-card.bg-espresso { background:#1E1917; border-color:#1E1917; }
+    .editorial-card.bg-espresso:hover { border-color:#1E1917; }
     .confetti-piece { position:fixed; width:8px; height:8px; pointer-events:none; z-index:9999; border-radius:2px; animation:confettiFall 1.8s ease-out forwards; }
     @keyframes confettiFall { 0%{transform:translateY(0) rotate(0) scale(1);opacity:1} 100%{transform:translateY(85vh) rotate(720deg) scale(.4);opacity:0} }
     @media (prefers-reduced-motion: reduce) { .marquee-track{animation:none} .reveal{opacity:1;transform:none} .hero-stagger > *{opacity:1;animation:none} }
@@ -332,7 +334,7 @@
             </div>
             <p class="text-xs text-cream/75 mt-2" id="quoteBreakdownText">30 porciones · Cumpleaños · Buttercream Suizo</p>
           </div>
-          <div id="quoteBreakdown" class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5 mb-6 text-xs"></div>
+          <div id="quoteBreakdown" class="p-4 rounded-2xl bg-white/10 border border-white/10 space-y-2 mb-6 text-xs"></div>
           <div class="p-4 rounded-2xl bg-white/10 border border-white/10 space-y-2 mb-6">
             <div class="flex justify-between gap-3 text-xs"><span class="text-cream/80">Anticipo para apartar fecha (50%):</span><span class="font-bold text-champagne" id="depositPrice">$71 USD</span></div>
             <div class="flex justify-between gap-3 text-xs"><span class="text-cream/80">Saldo contra entrega (48h antes):</span><span class="font-semibold text-white" id="balancePrice">$71 USD</span></div>
@@ -695,7 +697,7 @@
         }
         rows.push({ label: 'Acabado · ' + finishName, amount: parseFloat(finishSelect.value) });
         document.querySelectorAll('.quote-extra').forEach(cb => { if (cb.checked) rows.push({ label: cb.dataset.name || 'Complemento', amount: parseFloat(cb.value) }); });
-        rows.push({ label: 'Cargo base', amount: PRICING.base });
+        if (PRICING.base > 0) rows.push({ label: 'Cargo base', amount: PRICING.base });
         renderBreakdown(rows, state.total);
       }
       if (state.mode === 'catering') renderBreakdown(null);
