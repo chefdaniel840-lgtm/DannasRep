@@ -258,7 +258,7 @@
             </div>
             <div class="grid sm:grid-cols-2 gap-4">
               <div>
-                <label for="flavorSelect" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2">3. Sabor de Bizcocho</label>
+                <label id="flavorLabel" for="flavorSelect" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2">3. Sabor de Bizcocho</label>
                 <select id="flavorSelect" class="w-full px-4 py-3 rounded-2xl bg-cream border border-[#E5D9CA] text-sm font-medium text-espresso focus:outline-none focus:border-blush">
                   <option value="0">Vainilla Bourbon & Dulce de Leche</option>
                   <option value="8">Chocolate Belga & Ganache Oscuro (+$8)</option>
@@ -266,8 +266,12 @@
                   <option value="12">Pistacho & Frambuesa Artesanal (+$12)</option>
                 </select>
               </div>
+              <div id="fillingWrap" class="hidden">
+                <label for="fillingSelect" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2">4. Relleno</label>
+                <select id="fillingSelect" class="w-full px-4 py-3 rounded-2xl bg-cream border border-[#E5D9CA] text-sm font-medium text-espresso focus:outline-none focus:border-blush"></select>
+              </div>
               <div>
-                <label for="finishSelect" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2">4. Acabado Exterior</label>
+                <label id="finishLabel" for="finishSelect" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2">4. Acabado Exterior</label>
                 <select id="finishSelect" class="w-full px-4 py-3 rounded-2xl bg-cream border border-[#E5D9CA] text-sm font-medium text-espresso focus:outline-none focus:border-blush">
                   <option value="0">Buttercream Suizo Texturizado</option>
                   <option value="15">Flores Naturales & Lámina de Oro (+$15)</option>
@@ -277,7 +281,7 @@
               </div>
             </div>
             <div>
-              <label class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2.5">5. Complementos para tu Torta</label>
+              <label id="extrasLabel" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2.5">5. Complementos para tu Torta</label>
               <div id="tortaExtras" class="grid sm:grid-cols-2 gap-2.5">
                 <label class="flex items-center gap-3 p-3 rounded-2xl bg-cream border border-[#E5D9CA] cursor-pointer hover:border-champagne">
                   <input type="checkbox" class="quote-extra accent-blush w-4 h-4" value="14" data-name="Topper Acrílico Dorado" />
@@ -591,7 +595,7 @@
     const $ = (id) => document.getElementById(id);
     const state = {
       mode: 'tortas',               // 'tortas' | 'catering'
-      catalog: false, catalogCatering: false, minTorta: 0,   // precios que llegan del catálogo de costeo
+      catalog: false, layered: false, catalogCatering: false, minTorta: 0,   // precios que llegan del catálogo de costeo
       occasion: 'cumple', servings: 30, total: 142, cakeSummary: '',
       orderType: 'cake',            // 'cake' | 'corporate'
       selected: null,               // { y, m, d }
@@ -642,6 +646,7 @@
     const servingsSlider = $('servingsSlider');
     const flavorSelect = $('flavorSelect');
     const finishSelect = $('finishSelect');
+    const fillingSelect = $('fillingSelect');
     const occasionBtns = document.querySelectorAll('.occasion-btn');
     const extraCheckboxes = document.querySelectorAll('.quote-extra');
 
@@ -668,13 +673,13 @@
         let extras = 0;
         document.querySelectorAll('.quote-extra').forEach(cb => { if (cb.checked) extras += parseFloat(cb.value); });
         // Con catálogo: el sabor trae su precio por porción y el acabado un precio fijo. Sin catálogo: tarifa por ocasión + recargos.
-        const unit = state.catalog ? parseFloat(flavorSelect.value) : occ.rate;
+        const unit = state.catalog ? parseFloat(flavorSelect.value) + (state.layered ? parseFloat(fillingSelect.value) : 0) : occ.rate;
         const flavorAdd = state.catalog ? 0 : parseFloat(flavorSelect.value);
         state.total = Math.round(PRICING.base + state.servings * unit + flavorAdd + parseFloat(finishSelect.value) + extras);
         const finishName = finishSelect.options[finishSelect.selectedIndex].text.split(' (+')[0];
         const flavorName = flavorSelect.options[flavorSelect.selectedIndex].dataset.name;
         summary = state.catalog && flavorName
-          ? `${state.servings} porciones · ${occ.label} · ${flavorName} · ${finishName}`
+          ? `${state.servings} porciones · ${occ.label} · ${state.layered ? 'bizcocho ' : ''}${flavorName}${state.layered ? ' · relleno ' + fillingSelect.options[fillingSelect.selectedIndex].dataset.name : ''} · ${finishName}`
           : `${state.servings} porciones · ${occ.label} · ${finishName}`;
       }
       const half = Math.round(state.total * PRICING.depositPct);
@@ -733,6 +738,7 @@
     servingsSlider.addEventListener('input', recalculateQuote);
     flavorSelect.addEventListener('change', recalculateQuote);
     finishSelect.addEventListener('change', recalculateQuote);
+    fillingSelect.addEventListener('change', recalculateQuote);
     extraCheckboxes.forEach(cb => cb.addEventListener('change', recalculateQuote));
 
     function selectSpecialty(mode, occ, qty) {
@@ -1121,7 +1127,19 @@
       if (Number.isFinite(c.baseTortas)) PRICING.base = c.baseTortas;
       if (Number.isFinite(c.baseCatering)) PRICING.catering.base = c.baseCatering;
 
-      if (c.tortas && c.tortas.length) {
+      if (c.bizcochos && c.bizcochos.length && c.rellenos && c.rellenos.length) {
+        // Bizcocho + relleno + acabado: el precio de cada combinación se arma solo con los costos de cada receta.
+        state.catalog = true; state.layered = true;
+        state.minTorta = Math.min(...c.bizcochos.map(b => b.price)) + Math.min(...c.rellenos.map(r => r.price));
+        const opts = (arr) => arr.map(x => `<option value="${x.price}" data-name="${esc(x.name)}">${esc(x.name)} (+$${priceFmt(x.price)} / porción)</option>`).join('');
+        $('flavorSelect').innerHTML = opts(c.bizcochos);
+        $('fillingSelect').innerHTML = opts(c.rellenos);
+        $('fillingWrap').classList.remove('hidden');
+        $('finishLabel').textContent = '5. Acabado Exterior';
+        $('extrasLabel').textContent = '6. Complementos para tu Torta';
+        $('finishSelect').innerHTML = '<option value="0">Acabado básico incluido</option>' +
+          (c.acabados || []).map(a => `<option value="${a.price}">${esc(a.name)} (+$${priceFmt(a.price)})</option>`).join('');
+      } else if (c.tortas && c.tortas.length) {
         state.catalog = true;
         state.minTorta = Math.min(...c.tortas.map(t => t.price));
         $('flavorSelect').innerHTML = c.tortas.map(t => `<option value="${t.price}" data-name="${esc(t.name)}">${esc(t.name)} · $${priceFmt(t.price)} / porción</option>`).join('');

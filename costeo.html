@@ -73,14 +73,22 @@ const auth = getAuth(app); auth.languageCode = 'es';
 const db = getFirestore(app);
 
 const TYPES = {
-  torta:       { label: 'Torta (precio por porción)',    unit: 'porción', group: 'Tortas · por porción' },
-  acabado:     { label: 'Acabado (precio fijo por torta)', unit: 'torta',   group: 'Acabados · precio fijo' },
-  pasabocas:   { label: 'Pasabocas (precio por unidad)',  unit: 'unidad',  group: 'Pasabocas · por unidad' },
-  complemento: { label: 'Complemento (precio fijo)',      unit: 'unidad',  group: 'Complementos · precio fijo' }
+  bizcocho:    { label: 'Bizcocho (precio por porción)',   unit: 'porción', plural: 'porciones', group: 'Bizcochos · por porción' },
+  relleno:     { label: 'Relleno (precio por porción)',    unit: 'porción', plural: 'porciones', group: 'Rellenos · por porción' },
+  acabado:     { label: 'Acabado (precio fijo por torta)', unit: 'torta',   plural: 'tortas',    group: 'Acabados · precio fijo' },
+  pasabocas:   { label: 'Pasabocas (precio por unidad)',   unit: 'unidad',  plural: 'unidades',  group: 'Pasabocas · por unidad' },
+  complemento: { label: 'Complemento (precio fijo)',       unit: 'unidad',  plural: 'unidades',  group: 'Complementos · precio fijo' },
+  torta:       { label: 'Torta completa (versión anterior)', unit: 'porción', plural: 'porciones', group: 'Tortas completas · versión anterior' }
+};
+const HINTS = {
+  bizcocho: 'Costea el bizcocho completo de la receta y cuántas porciones rinde. El sistema lo suma al relleno y al acabado que elija el cliente.',
+  relleno: 'Costea el relleno completo de la receta y cuántas porciones cubre. Se suma al bizcocho y al acabado elegidos.',
+  acabado: 'Precio fijo por torta: la decoración exterior (buttercream, fondant, drip…).',
+  torta: 'Versión anterior (bizcocho + relleno juntos). Sepárala en una receta de bizcocho y otra de relleno; la web la deja de usar cuando hay ambos.'
 };
 const FIXED = (t) => t === 'acabado' || t === 'complemento';
 let autoPref = true; try { autoPref = localStorage.getItem('costeo_auto') !== '0'; } catch (_) {}
-const S = { user: null, admin: false, tab: 'insumos', ingredients: [], recipes: [], catalog: null, base: { t: 28, c: 20 }, auto: autoPref, editIng: null, draft: null, typing: false, pending: false, err: '' };
+const S = { user: null, admin: false, tab: 'insumos', ingredients: [], recipes: [], catalog: null, base: { t: 28, c: 20 }, sim: { b: '', r: '', a: '', n: 30 }, auto: autoPref, editIng: null, draft: null, typing: false, pending: false, err: '' };
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -108,7 +116,7 @@ function stats(r) {
 }
 function buildCatalog() {
   const by = (t) => S.recipes.filter(r => r.type === t).map(r => ({ id: r.id, name: r.name, price: stats(r).price })).filter(x => x.price > 0).sort(byName);
-  return { tortas: by('torta'), acabados: by('acabado'), pasabocas: by('pasabocas'), complementos: by('complemento'), baseTortas: +S.base.t || 0, baseCatering: +S.base.c || 0 };
+  return { tortas: by('torta'), bizcochos: by('bizcocho'), rellenos: by('relleno'), acabados: by('acabado'), pasabocas: by('pasabocas'), complementos: by('complemento'), baseTortas: +S.base.t || 0, baseCatering: +S.base.c || 0 };
 }
 async function publish(auto) {
   try {
@@ -130,7 +138,7 @@ function noAccessHtml() {
 }
 function tabsHtml() {
   const t = (k, l) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}</button>`;
-  return `<div class="tabs">${t('insumos', '1. Insumos')}${t('recetas', '2. Recetas')}${t('publicar', '3. Publicar')}</div>`;
+  return `<div class="tabs">${t('insumos', '1. Insumos')}${t('recetas', '2. Recetas')}${t('combos', '3. Combinaciones')}${t('publicar', '4. Publicar')}</div>`;
 }
 function insumosHtml() {
   const e = S.editIng ? ingById(S.editIng) : null;
@@ -169,7 +177,7 @@ function editorHtml() {
   return `<section class="card"><h2>${d.id ? 'Editar receta' : 'Nueva receta'}</h2>
     <div class="row"><label>Nombre<input data-f="name" value="${esc(d.name)}" placeholder="Ej: Vainilla Bourbon"></label>
       <label>Tipo<select data-f="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${d.type === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
-      ${fixed ? '' : `<label>Rinde (${TYPES[d.type].unit}s por receta)<input data-f="yield" type="number" min="1" step="any" value="${d.yield}"></label>`}</div>
+      ${fixed ? '' : `<label>Rinde (${TYPES[d.type].plural} por receta)<input data-f="yield" type="number" min="1" step="any" value="${d.yield}"></label>`}</div>${HINTS[d.type] ? `<p class="muted">${HINTS[d.type]}</p>` : ''}
     <h3>Insumos de la receta completa</h3>${lines}<button class="btn ghost" data-act="line-add">+ Agregar insumo</button>
     <div class="row"><label>Empaque y otros (USD)<input data-f="packaging" type="number" min="0" step="any" value="${d.packaging}"></label>
       <label>Mano de obra (USD)<input data-f="labor" type="number" min="0" step="any" value="${d.labor}"></label>
@@ -177,26 +185,73 @@ function editorHtml() {
     <div id="stats">${statsHtml(d)}</div>
     <div class="actions"><button class="btn" data-act="rec-save">Guardar receta</button>${d.id ? '<button class="btn danger" data-act="rec-del">Eliminar</button>' : ''}<button class="btn ghost" data-act="rec-cancel">Cerrar</button></div></section>`;
 }
+/* ---------- Combinaciones: bizcocho + relleno + acabado ---------- */
+function simPick() {
+  const list = (t) => S.recipes.filter(r => r.type === t).sort(byName);
+  const bs = list('bizcocho'), rs = list('relleno'), as = list('acabado');
+  return { bs, rs, as, b: bs.find(r => r.id === S.sim.b) || bs[0] || null, r: rs.find(r => r.id === S.sim.r) || rs[0] || null, a: as.find(r => r.id === S.sim.a) || null, n: Math.max(+S.sim.n || 0, 0) };
+}
+function simResultHtml() {
+  const p = simPick(); if (!p.b || !p.r) return '';
+  const sb = stats(p.b), sr = stats(p.r), sa = p.a ? stats(p.a) : { total: 0, price: 0 };
+  const n = p.n, base = +S.base.t || 0;
+  const cost = n * (sb.perUnit + sr.perUnit) + sa.total;
+  const price = Math.round(base + n * (sb.price + sr.price) + sa.price);
+  return `<table class="mini"><tr><td>Bizcocho · ${esc(p.b.name)}</td><td>${n} × ${money(sb.price)} = ${money(n * sb.price)}</td></tr>
+    <tr><td>Relleno · ${esc(p.r.name)}</td><td>${n} × ${money(sr.price)} = ${money(n * sr.price)}</td></tr>
+    <tr><td>Acabado · ${p.a ? esc(p.a.name) : 'básico incluido'}</td><td>${money(sa.price)}</td></tr>
+    <tr><td>Cargo base tortas</td><td>${money(base)}</td></tr>
+    <tr class="big"><td>Precio al cliente (sin complementos)</td><td>${money(price)}</td></tr>
+    <tr><td>Costo de producción de las 3 recetas</td><td>${money(cost)}</td></tr>
+    <tr><td>Diferencia (incluye el cargo base)</td><td>${money(price - cost)}</td></tr></table>
+    ${sb.missing || sr.missing || (p.a && sa.missing) ? '<p class="warn">Alguna receta tiene insumos sin seleccionar o que ya no existen.</p>' : ''}`;
+}
+function refreshSim() { const el = $('#simOut'); if (el) el.innerHTML = simResultHtml(); }
+function matrixHtml(p) {
+  const head = p.rs.map(r => `<th class="r">${esc(r.name)}</th>`).join('');
+  const rows = p.bs.map(b => { const pb = stats(b).price; return `<tr><td><b>${esc(b.name)}</b></td>${p.rs.map(r => `<td class="r">${money(pb + stats(r).price)}</td>`).join('')}</tr>`; }).join('');
+  return `<h2>Precio por porción de cada combinación</h2><div style="overflow-x:auto"><table class="tbl"><tr><th>Bizcocho ↓ · Relleno →</th>${head}</tr>${rows}</table></div>`;
+}
+function combosHtml() {
+  const p = simPick();
+  if (!p.b || !p.r) return `<section class="card"><h2>Combinaciones</h2><p class="muted">Crea al menos un <b>bizcocho</b> y un <b>relleno</b> en la pestaña Recetas (tipo Bizcocho / Relleno) y aquí verás el costo y el precio de cualquier combinación.</p></section>`;
+  const opt = (arr, sel, blank) => (blank ? `<option value="">${blank}</option>` : '') + arr.map(r => `<option value="${r.id}" ${sel && sel.id === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+  return `<section class="card"><h2>Simulador de combinaciones</h2><p class="muted">Elige lo mismo que elegiría un cliente: el precio se arma solo con los costos actuales de tus insumos.</p>
+    <div class="row"><label>Bizcocho<select data-sim="b">${opt(p.bs, p.b)}</select></label>
+      <label>Relleno<select data-sim="r">${opt(p.rs, p.r)}</select></label>
+      <label>Acabado<select data-sim="a">${opt(p.as, p.a, 'Acabado básico incluido')}</select></label>
+      <label>Porciones<input data-sim="n" type="number" min="1" step="1" value="${S.sim.n}"></label></div>
+    <div id="simOut">${simResultHtml()}</div></section>
+    <section class="card">${matrixHtml(p)}</section>`;
+}
+function layerNotes(c) {
+  const b = c.bizcochos.length, r = c.rellenos.length, t = c.tortas.length;
+  let m = '';
+  if (b && !r) m = 'Hay bizcochos pero aún no hay rellenos: la web seguirá usando las tortas completas hasta que exista al menos un bizcocho y un relleno.';
+  else if (r && !b) m = 'Hay rellenos pero aún no hay bizcochos: la web seguirá usando las tortas completas hasta que exista al menos un bizcocho y un relleno.';
+  else if (b && r) m = 'La web ya cotiza con bizcocho + relleno + acabado.' + (t ? ' Las tortas completas de la versión anterior no se muestran; puedes eliminarlas cuando quieras.' : '');
+  return m ? `<p class="${b && r ? 'muted' : 'warn'}">${m}</p>` : '';
+}
 function publicarHtml() {
   const c = buildCatalog();
   const sec = (t, arr, u) => arr.length ? `<h3>${t}</h3><table class="tbl">${arr.map(x => `<tr><td>${esc(x.name)}</td><td class="r"><b>${money(x.price)}</b> ${u}</td></tr>`).join('')}</table>` : '';
-  const body = sec('Tortas', c.tortas, '/ porción') + sec('Acabados', c.acabados, 'fijo') + sec('Pasabocas', c.pasabocas, '/ unidad') + sec('Complementos', c.complementos, 'fijo');
+  const body = sec('Bizcochos', c.bizcochos, '/ porción') + sec('Rellenos', c.rellenos, '/ porción') + sec('Acabados', c.acabados, 'fijo') + sec('Tortas completas (versión anterior)', c.tortas, '/ porción') + sec('Pasabocas', c.pasabocas, '/ unidad') + sec('Complementos', c.complementos, 'fijo');
   const last = S.catalog?.updatedAt?.toDate ? S.catalog.updatedAt.toDate().toLocaleString('es') : 'nunca';
   return `<section class="card"><h2>Publicar precios en la web</h2><p class="muted">Último envío a la web: <b>${esc(last)}</b></p>
     <label class="chk"><input id="autoPub" type="checkbox" ${S.auto ? 'checked' : ''}> Publicar automáticamente al guardar cualquier costo o receta</label>
     <div class="row"><label>Cargo base tortas (USD)<input data-base="t" type="number" min="0" step="any" value="${S.base.t}"></label>
       <label>Cargo base catering (USD)<input data-base="c" type="number" min="0" step="any" value="${S.base.c}"></label></div>
     <button class="btn" data-act="publish">Publicar ahora</button></section>
-    <section class="card"><h2>Lo que verá la web</h2>${body || '<p class="muted">Crea recetas con precio para poder publicarlas.</p>'}</section>`;
+    <section class="card"><h2>Lo que verá la web</h2>${layerNotes(c)}${body || '<p class="muted">Crea recetas con precio para poder publicarlas.</p>'}</section>`;
 }
 
 function render() {
-  if (S.typing && S.admin) { S.pending = true; refreshStats(); return; }
+  if (S.typing && S.admin) { S.pending = true; refreshStats(); refreshSim(); return; }
   S.pending = false;
   $('#app').dataset.ready = '1';
   $('#who').innerHTML = S.user ? `<span class="muted">${esc(S.user.email)}</span> <button class="btn ghost" data-act="logout">Salir</button>` : '';
   $('#app').innerHTML = !S.user ? loginHtml() : !S.admin ? noAccessHtml()
-    : tabsHtml() + (S.tab === 'insumos' ? insumosHtml() : S.tab === 'recetas' ? recetasHtml() : publicarHtml());
+    : tabsHtml() + (S.tab === 'insumos' ? insumosHtml() : S.tab === 'recetas' ? recetasHtml() : S.tab === 'combos' ? combosHtml() : publicarHtml());
 }
 function refreshStats() { const el = $('#stats'); if (el && S.draft) el.innerHTML = statsHtml(S.draft); }
 
@@ -220,7 +275,7 @@ onAuthStateChanged(auth, async (u) => {
 });
 
 /* ---------- Eventos ---------- */
-const newDraft = () => ({ id: null, name: '', type: 'torta', yield: 10, lines: [{ ingredientId: '', qty: 0 }], packaging: 0, labor: 0, markup: 100 });
+const newDraft = () => ({ id: null, name: '', type: 'bizcocho', yield: 10, lines: [{ ingredientId: '', qty: 0 }], packaging: 0, labor: 0, markup: 100 });
 
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -274,7 +329,9 @@ document.addEventListener('click', async (e) => {
 });
 
 document.addEventListener('input', (e) => {
-  const t = e.target, d = S.draft; if (!d) return;
+  const t = e.target;
+  if (t.dataset.sim) { S.sim[t.dataset.sim] = t.dataset.sim === 'n' ? (parseFloat(t.value) || 0) : t.value; refreshSim(); return; }
+  const d = S.draft; if (!d) return;
   if (t.dataset.f) {
     const k = t.dataset.f;
     d[k] = (k === 'name' || k === 'type') ? t.value : (parseFloat(t.value) || 0);
