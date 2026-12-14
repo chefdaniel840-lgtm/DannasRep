@@ -77,13 +77,14 @@ const TYPES = {
   relleno:     { label: 'Relleno (precio por porción)',    unit: 'porción', plural: 'porciones', group: 'Rellenos · por porción' },
   acabado:     { label: 'Acabado (precio fijo por torta)', unit: 'torta',   plural: 'tortas',    group: 'Acabados · precio fijo' },
   pasabocas:   { label: 'Pasabocas (precio por unidad)',   unit: 'unidad',  plural: 'unidades',  group: 'Pasabocas · por unidad' },
-  complemento: { label: 'Complemento (precio fijo)',       unit: 'unidad',  plural: 'unidades',  group: 'Complementos · precio fijo' },
+  complemento: { label: 'Adicional decorativo (precio fijo)', unit: 'unidad',  plural: 'unidades',  group: 'Adicionales decorativos · precio fijo' },
   torta:       { label: 'Torta completa (versión anterior)', unit: 'porción', plural: 'porciones', group: 'Tortas completas · versión anterior' }
 };
 const HINTS = {
   bizcocho: 'Costea el bizcocho completo de la receta y cuántas porciones rinde. El sistema lo suma al relleno y al acabado que elija el cliente.',
   relleno: 'Costea el relleno completo de la receta y cuántas porciones cubre. Se suma al bizcocho y al acabado elegidos.',
   acabado: 'Precio fijo por torta: la decoración exterior (buttercream, fondant, drip…).',
+  complemento: 'Elemento decorativo extra (topper, flores, macarons…). Precio fijo; aparece en la web como «Adicionales» y el cliente lo marca si lo quiere.',
   torta: 'Versión anterior (bizcocho + relleno juntos). Sepárala en una receta de bizcocho y otra de relleno; la web la deja de usar cuando hay ambos.'
 };
 const FIXED = (t) => t === 'acabado' || t === 'complemento';
@@ -201,7 +202,7 @@ function simResultHtml() {
     <tr><td>Relleno · ${esc(p.r.name)}</td><td>${n} × ${money(sr.price)} = ${money(n * sr.price)}</td></tr>
     <tr><td>Acabado · ${p.a ? esc(p.a.name) : 'básico incluido'}</td><td>${money(sa.price)}</td></tr>
     <tr><td>Cargo base tortas</td><td>${money(base)}</td></tr>
-    <tr class="big"><td>Precio al cliente (sin complementos)</td><td>${money(price)}</td></tr>
+    <tr class="big"><td>Precio al cliente (sin adicionales)</td><td>${money(price)}</td></tr>
     <tr><td>Costo de producción de las 3 recetas</td><td>${money(cost)}</td></tr>
     <tr><td>Diferencia (incluye el cargo base)</td><td>${money(price - cost)}</td></tr></table>
     ${sb.missing || sr.missing || (p.a && sa.missing) ? '<p class="warn">Alguna receta tiene insumos sin seleccionar o que ya no existen.</p>' : ''}`;
@@ -235,7 +236,7 @@ function layerNotes(c) {
 function publicarHtml() {
   const c = buildCatalog();
   const sec = (t, arr, u) => arr.length ? `<h3>${t}</h3><table class="tbl">${arr.map(x => `<tr><td>${esc(x.name)}</td><td class="r"><b>${money(x.price)}</b> ${u}</td></tr>`).join('')}</table>` : '';
-  const body = sec('Bizcochos', c.bizcochos, '/ porción') + sec('Rellenos', c.rellenos, '/ porción') + sec('Acabados', c.acabados, 'fijo') + sec('Tortas completas (versión anterior)', c.tortas, '/ porción') + sec('Pasabocas', c.pasabocas, '/ unidad') + sec('Complementos', c.complementos, 'fijo');
+  const body = sec('Bizcochos', c.bizcochos, '/ porción') + sec('Rellenos', c.rellenos, '/ porción') + sec('Acabados', c.acabados, 'fijo') + sec('Tortas completas (versión anterior)', c.tortas, '/ porción') + sec('Pasabocas', c.pasabocas, '/ unidad') + sec('Adicionales decorativos', c.complementos, 'fijo');
   const last = S.catalog?.updatedAt?.toDate ? S.catalog.updatedAt.toDate().toLocaleString('es') : 'nunca';
   return `<section class="card"><h2>Publicar precios en la web</h2><p class="muted">Último envío a la web: <b>${esc(last)}</b></p>
     <label class="chk"><input id="autoPub" type="checkbox" ${S.auto ? 'checked' : ''}> Publicar automáticamente al guardar cualquier costo o receta</label>

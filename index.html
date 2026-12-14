@@ -283,7 +283,7 @@
               </div>
             </div>
             <div>
-              <label id="extrasLabel" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2.5">5. Complementos para tu Torta</label>
+              <label id="extrasLabel" class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2.5">5. Adicionales (elementos decorativos)</label>
               <div id="tortaExtras" class="grid sm:grid-cols-2 gap-2.5">
                 <label class="flex items-center gap-3 p-3 rounded-2xl bg-cream border border-[#E5D9CA] cursor-pointer hover:border-champagne">
                   <input type="checkbox" class="quote-extra accent-blush w-4 h-4" value="14" data-name="Topper Acrílico Dorado" />
@@ -683,12 +683,14 @@
         // Con catálogo: el sabor trae su precio por porción y el acabado un precio fijo. Sin catálogo: tarifa por ocasión + recargos.
         const unit = state.catalog ? parseFloat(flavorSelect.value) + (state.layered ? parseFloat(fillingSelect.value) : 0) : occ.rate;
         const flavorAdd = state.catalog ? 0 : parseFloat(flavorSelect.value);
-        state.total = Math.round(PRICING.base + state.servings * unit + flavorAdd + parseFloat(finishSelect.value) + extras);
-        const finishName = finishSelect.options[finishSelect.selectedIndex].text.split(' (+')[0];
+        const hasFinish = finishSelect.options.length > 0;
+        const finishVal = hasFinish ? parseFloat(finishSelect.value) : 0;
+        state.total = Math.round(PRICING.base + state.servings * unit + flavorAdd + finishVal + extras);
+        const finishName = hasFinish ? finishSelect.options[finishSelect.selectedIndex].text.split(' (+')[0] : '';
         const flavorName = flavorSelect.options[flavorSelect.selectedIndex].dataset.name;
         summary = state.catalog && flavorName
-          ? `${state.servings} porciones · ${occ.label} · ${state.layered ? 'bizcocho ' : ''}${flavorName}${state.layered ? ' · relleno ' + fillingSelect.options[fillingSelect.selectedIndex].dataset.name : ''} · ${finishName}`
-          : `${state.servings} porciones · ${occ.label} · ${finishName}`;
+          ? `${state.servings} porciones · ${occ.label} · ${state.layered ? 'bizcocho ' : ''}${flavorName}${state.layered ? ' · relleno ' + fillingSelect.options[fillingSelect.selectedIndex].dataset.name : ''} ${finishName ? ' · ' + finishName : ''}`
+          : `${state.servings} porciones · ${occ.label}${finishName ? ' · ' + finishName : ''}`;
         // Desglose visible para el cliente: cuánto aporta cada pieza que eligió.
         const n = state.servings, rows = [];
         if (state.layered) {
@@ -700,8 +702,8 @@
           rows.push({ label: 'Torta · ' + occ.label, detail: `${n} × ${fmtMoney(unit)}`, amount: n * unit });
           if (flavorAdd) rows.push({ label: 'Sabor · ' + flavorSelect.options[flavorSelect.selectedIndex].text.split(' (+')[0], amount: flavorAdd });
         }
-        rows.push({ label: 'Acabado · ' + finishName, amount: parseFloat(finishSelect.value) });
-        document.querySelectorAll('.quote-extra').forEach(cb => { if (cb.checked) rows.push({ label: cb.dataset.name || 'Complemento', amount: parseFloat(cb.value) }); });
+        if (hasFinish) rows.push({ label: 'Acabado · ' + finishName, amount: finishVal });
+        document.querySelectorAll('.quote-extra').forEach(cb => { if (cb.checked) rows.push({ label: cb.dataset.name || 'Adicional', amount: parseFloat(cb.value) }); });
         if (PRICING.base > 0) rows.push({ label: 'Cargo base', amount: PRICING.base });
         renderBreakdown(rows, state.total);
       }
@@ -1159,6 +1161,12 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAccount(); });
 
     /* ---------- Catálogo de precios (lo publica la herramienta de costeo) ---------- */
+    // Acabado exterior: solo lo que se publica desde costeo; sin opción "básico incluido". Si no hay acabados, se oculta el selector.
+    function setFinishOptions(list) {
+      const sel = $('finishSelect');
+      sel.innerHTML = (list || []).map(a => `<option value="${a.price}">${esc(a.name)} (+$${priceFmt(a.price)})</option>`).join('');
+      sel.parentElement.classList.toggle('hidden', sel.options.length === 0);
+    }
     const priceFmt = (n) => Number(n).toFixed(2).replace(/\.00$/, '');
     function applyCatalog(c) {
       if (!c) return;
@@ -1174,15 +1182,21 @@
         $('fillingSelect').innerHTML = opts(c.rellenos);
         $('fillingWrap').classList.remove('hidden');
         $('finishLabel').textContent = '5. Acabado Exterior';
-        $('extrasLabel').textContent = '6. Complementos para tu Torta';
-        $('finishSelect').innerHTML = '<option value="0">Acabado básico incluido</option>' +
-          (c.acabados || []).map(a => `<option value="${a.price}">${esc(a.name)} (+$${priceFmt(a.price)})</option>`).join('');
+        setFinishOptions(c.acabados);
       } else if (c.tortas && c.tortas.length) {
         state.catalog = true;
         state.minTorta = Math.min(...c.tortas.map(t => t.price));
         $('flavorSelect').innerHTML = c.tortas.map(t => `<option value="${t.price}" data-name="${esc(t.name)}">${esc(t.name)} · $${priceFmt(t.price)} / porción</option>`).join('');
-        $('finishSelect').innerHTML = '<option value="0">Acabado básico incluido</option>' +
-          (c.acabados || []).map(a => `<option value="${a.price}">${esc(a.name)} (+$${priceFmt(a.price)})</option>`).join('');
+        setFinishOptions(c.acabados);
+      }
+      if (state.catalog) {
+        // Numeración según los pasos visibles y bloque "Adicionales" (se administra desde costeo)
+        const hasFin = $('finishSelect').options.length > 0;
+        const n = (state.layered ? 5 : 4) + (hasFin ? 1 : 0);
+        $('finishLabel').textContent = (state.layered ? '5' : '4') + '. Acabado Exterior';
+        $('extrasLabel').textContent = n + '. Adicionales (elementos decorativos)';
+        if (!(c.complementos && c.complementos.length)) { $('tortaExtras').innerHTML = ''; $('tortaExtras').parentElement.classList.add('hidden'); }
+        else $('tortaExtras').parentElement.classList.remove('hidden');
       }
       if (c.complementos && c.complementos.length) {
         const host = $('tortaExtras');
