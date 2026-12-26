@@ -259,9 +259,11 @@ function refreshStats() { const el = $('#stats'); if (el && S.draft) el.innerHTM
 /* ---------- Pedidos y página web ---------- */
 const ESTADOS = ['nuevo', 'contactado', 'confirmado', 'entregado', 'cancelado'];
 const waNum = p => { const d = String(p).replace(/\D/g, ''); return d.startsWith('0') ? '58' + d.slice(1) : d; };
+const adjunto = (src, label) => String(src || '').startsWith('data:image/') ? `<details><summary>${label}</summary><img src="${esc(src)}" alt="${label}" style="max-width:100%"><p><a href="${esc(src)}" download="${label}.jpg">Descargar</a></p></details>` : '';
 function pedidosHtml() {
   const cards = S.orders.map(o => `<section class="card"><h2>${esc(o.name)} · ${esc(o.date)}</h2>
     <p>${esc(o.detail)}</p><p class="muted">Entrega: ${esc(o.zone)} · Total $${esc(o.total)} · Anticipo $${esc(o.deposit)}${o.loyalty ? ' · Tarjeta ' + esc(o.loyalty) : ''}<br>Recibido: ${o.createdAt ? esc(o.createdAt.toDate().toLocaleString('es-VE')) : '…'} · Teléfono: ${esc(o.phone)}</p>
+    ${adjunto(o.proof, 'Capture del pago')}${adjunto(o.ref, 'Imagen de referencia')}
     <p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${waNum(o.phone)}?text=${encodeURIComponent('Hola ' + o.name + ', te escribimos de DANNA sobre tu pedido para el ' + o.date + '.')}">Contactar por WhatsApp</a>
     <select data-estado="${esc(o.id)}" aria-label="Estado">${ESTADOS.map(e => `<option ${o.status === e ? 'selected' : ''}>${e}</option>`).join('')}</select>
     <button class="btn ghost" data-web="del-order" data-id="${esc(o.id)}">Eliminar</button></p></section>`).join('');
@@ -282,7 +284,8 @@ function webHtml() {
   const fotos = FOTOS.map(([id, label]) => { const d = S.site.find(x => x.id === id);
     return `<p><b>${label}</b></p>${thumb(d)}<p><input type="file" accept="image/*" data-foto="${id}" aria-label="${label}">${d ? `<button class="btn ghost" data-web="del-mod" data-id="${id}">Volver a la original</button>` : ''}</p>`; }).join('');
   const mods = S.site.filter(x => x.type === 'mod').sort((a, b) => a.order - b.order);
-  return `<section class="card"><h2>Imágenes de la página principal</h2><p class="muted">Se publican al elegir el archivo.</p>${fotos}</section>${mods.map(modForm).join('')}${modForm({})}`;
+  const pago = S.site.find(x => x.id === 'pago')?.text || '';
+  return `<section class="card"><h2>Datos para pagar la inicial</h2><p><textarea id="pagoText" rows="4" maxlength="600" style="width:100%" placeholder="Pago móvil: banco, teléfono, cédula o RIF">${esc(pago)}</textarea></p><p><button class="btn" data-web="save-pago">Guardar datos de pago</button></p></section><section class="card"><h2>Imágenes de la página principal</h2><p class="muted">Se publican al elegir el archivo.</p>${fotos}</section>${mods.map(modForm).join('')}${modForm({})}`;
 }
 async function compress(file) {
   const img = await createImageBitmap(file);
@@ -307,6 +310,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-web]'); if (!b) return;
   const { web, id } = b.dataset;
   try {
+    if (web === 'save-pago') { await setDoc(doc(db, 'site', 'pago'), { text: $('#pagoText').value.trim() }); return toast('Datos de pago publicados'); }
     if (web !== 'save-mod') { if (confirm('¿Seguro que quieres eliminarlo?')) await deleteDoc(doc(db, web === 'del-order' ? 'orders' : 'site', id)); return; }
     const title = $('#t_' + id).value.trim(), text = $('#x_' + id).value.trim(), file = $('#f_' + id).files[0];
     if (!title) return toast('Escribe un título.');
