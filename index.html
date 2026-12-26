@@ -751,7 +751,19 @@
 
     /* ---------- 4. Calendario ---------- */
     const monthKey = (y, m) => `${y}-${String(m + 1).padStart(2, '0')}`;
-    const isBusy = (y, m, d) => (BUSY_DAYS[monthKey(y, m)] || []).includes(d);
+    let DAYS = {}, DAY_MAX = 3;
+    const isoOf = (y, m, d) => `${monthKey(y, m)}-${String(d).padStart(2, '0')}`;
+    const isBusy = (y, m, d) => {
+      const x = DAYS[isoOf(y, m, d)];
+      if (x?.state === 'cerrado') return true;
+      if (x?.state === 'abierto') return false;
+      return (BUSY_DAYS[monthKey(y, m)] || []).includes(d) || (x?.count || 0) >= DAY_MAX;
+    };
+    function refreshDays() {
+      const s = state.selected;
+      if (s && isBusy(s.y, s.m, s.d)) { state.selected = null; $('selectedDateDisplay').textContent = 'Elige una fecha'; }
+      buildCalendar();
+    }
     const isAvailable = (y, m, d) => new Date(y, m, d) >= minDate && !isBusy(y, m, d);
     const formatSelected = () => state.selected ? `${state.selected.d} de ${MONTHS[state.selected.m]}, ${state.selected.y}` : '';
 
@@ -879,7 +891,9 @@
       const o = getOrder(), member = currentUser();
       sending = true;
       try {
-        await b.saveOrder({ name, phone, date: formatSelected(), zone: $('deliveryZone').value, detail: $('orderNotes').value.trim().slice(0, 900) + (bcvRate() ? ` | Inicial: ${fmtBs(Math.round(o.total * PRICING.depositPct) * bcvRate())} (tasa ${bcvRate()})` : ''),
+        const sel = state.selected;
+        if (isBusy(sel.y, sel.m, sel.d)) { refreshDays(); return showToast('Esa fecha ya no está disponible. Elige otra.'); }
+        await b.saveOrder({ iso: isoOf(sel.y, sel.m, sel.d), name, phone, date: formatSelected(), zone: $('deliveryZone').value, detail: $('orderNotes').value.trim().slice(0, 900) + (bcvRate() ? ` | Inicial: ${fmtBs(Math.round(o.total * PRICING.depositPct) * bcvRate())} (tasa ${bcvRate()})` : ''),
           total: o.total, deposit: Math.round(o.total * PRICING.depositPct), loyalty: member ? member.code : '', ref: images.refImg, proof: images.proofImg });
         setImage('refImg', ''); setImage('proofImg', '');
         launchConfetti();
@@ -1239,7 +1253,13 @@
           },
           logout() { return A.signOut(auth); },
           reset(email) { return A.sendPasswordResetEmail(auth, email); },
-          async saveOrder(o) { await F.addDoc(F.collection(db, 'orders'), { ...o, status: 'nuevo', createdAt: F.serverTimestamp() }); },
+          async saveOrder(o) {
+            const ref = F.doc(F.collection(db, 'orders')), batch = F.writeBatch(db);
+            batch.set(ref, { ...o, status: 'nuevo', createdAt: F.serverTimestamp() });
+            if (o.iso) batch.set(F.doc(db, 'days', o.iso), { count: F.increment(1), last: ref.id }, { merge: true });
+            await batch.commit();
+          },
+          watchDays(cb) { F.onSnapshot(F.collection(db, 'days'), s => cb(Object.fromEntries(s.docs.map(d => [d.id, d.data()]))), e => console.warn(e)); },
           async loadSite() { return (await F.getDocs(F.collection(db, 'site'))).docs.map(d => ({ id: d.id, ...d.data() })); },
           async loadCatalog() { const s = await F.getDoc(F.doc(db, 'catalog', 'current')); return s.exists() ? s.data() : null; }
         };
@@ -1261,11 +1281,13 @@
         const ok = v => typeof v === 'string' && v.startsWith('data:image/');
         const fotos = { photo_hero: '#heroPhoto', photo_tortas: 'img[alt="Tortas de Autor"]', photo_catering: 'img[alt^="Mesa Dulce"]' };
         docs.forEach(d => { const img = fotos[d.id] && document.querySelector(fotos[d.id]); if (img && ok(d.img)) img.src = d.img; });
+        DAY_MAX = docs.find(d => d.id === 'agenda')?.max || 3;
+        window.dannaBackend.watchDays(days => { DAYS = days; refreshDays(); });
         const tasa = docs.find(d => d.id === 'tasa');
         if (tasa && tasa.date === caracasDay() && tasa.value > 0) { manualRate = tasa.value; showBs(); }
         const pay = docs.find(d => d.id === 'pago');
         if (pay?.text) document.getElementById('payInfo').textContent = 'Datos para pagar la inicial:\n' + pay.text;
-        docs.filter(d => d.type === 'mod').sort((a, b) => a.order - b.order).forEach(m => {
+        docs.filter(d => d.type === 'mod' && !d.hidden).sort((a, b) => a.order - b.order).forEach(m => {
           const add = (p, tag, css, text) => { const el = p.appendChild(document.createElement(tag)); el.style.cssText = css; if (text) el.textContent = text; return el; };
           const sec = add(document.getElementById('modulosExtra'), 'section', 'max-width:48rem;margin:0 auto;padding:2.5rem 1rem;text-align:center');
           add(sec, 'h2', 'font-size:1.875rem;margin-bottom:1rem', m.title).className = 'font-serif text-espresso font-semibold';

@@ -89,7 +89,7 @@ const HINTS = {
 };
 const FIXED = (t) => t === 'acabado' || t === 'complemento';
 let autoPref = true; try { autoPref = localStorage.getItem('costeo_auto') !== '0'; } catch (_) {}
-const S = { orders: [], site: [], user: null, admin: false, tab: 'insumos', ingredients: [], recipes: [], catalog: null, base: { t: 0, c: 0 }, sim: { b: '', r: '', a: '', n: 30 }, auto: autoPref, editIng: null, draft: null, typing: false, pending: false, err: '' };
+const S = { days: {}, loaded: {}, cal: { y: new Date().getFullYear(), m: new Date().getMonth() }, sel: '', orders: [], site: [], user: null, admin: false, tab: 'insumos', ingredients: [], recipes: [], catalog: null, base: { t: 0, c: 0 }, sim: { b: '', r: '', a: '', n: 30 }, auto: autoPref, editIng: null, draft: null, typing: false, pending: false, err: '' };
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -139,7 +139,7 @@ function noAccessHtml() {
 }
 function tabsHtml() {
   const t = (k, l) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${l}</button>`;
-  return `<div class="tabs">${t('insumos', '1. Insumos')}${t('recetas', '2. Recetas')}${t('combos', '3. Combinaciones')}${t('publicar', '4. Publicar')}${t('pedidos', '5. Pedidos' + (S.orders.filter(o => o.status === 'nuevo').length ? ' (' + S.orders.filter(o => o.status === 'nuevo').length + ')' : ''))}${t('web', '6. Página web')}</div>`;
+  return `<div class="tabs">${t('insumos', '1. Insumos')}${t('recetas', '2. Recetas')}${t('combos', '3. Combinaciones')}${t('publicar', '4. Publicar')}${t('pedidos', '5. Pedidos' + (S.orders.filter(o => o.status === 'nuevo').length ? ' (' + S.orders.filter(o => o.status === 'nuevo').length + ')' : ''))}${t('web', '6. Página web')}${t('modulos', '7. Módulos')}${t('agenda', '8. Agenda')}</div>`;
 }
 function insumosHtml() {
   const e = S.editIng ? ingById(S.editIng) : null;
@@ -252,7 +252,7 @@ function render() {
   $('#app').dataset.ready = '1';
   $('#who').innerHTML = S.user ? `<span class="muted">${esc(S.user.email)}</span> <button class="btn ghost" data-act="logout">Salir</button>` : '';
   $('#app').innerHTML = !S.user ? loginHtml() : !S.admin ? noAccessHtml()
-    : tabsHtml() + (S.tab === 'insumos' ? insumosHtml() : S.tab === 'recetas' ? recetasHtml() : S.tab === 'combos' ? combosHtml() : S.tab === 'pedidos' ? pedidosHtml() : S.tab === 'web' ? webHtml() : publicarHtml());
+    : tabsHtml() + (S.tab === 'insumos' ? insumosHtml() : S.tab === 'recetas' ? recetasHtml() : S.tab === 'combos' ? combosHtml() : S.tab === 'pedidos' ? pedidosHtml() : S.tab === 'web' ? webHtml() : S.tab === 'modulos' ? modulosHtml() : S.tab === 'agenda' ? agendaHtml() : publicarHtml());
 }
 function refreshStats() { const el = $('#stats'); if (el && S.draft) el.innerHTML = statsHtml(S.draft); }
 
@@ -285,10 +285,64 @@ function modForm(m) {
 function webHtml() {
   const fotos = FOTOS.map(([id, label]) => { const d = S.site.find(x => x.id === id);
     return `<p><b>${label}</b></p>${thumb(d)}<p><input type="file" accept="image/*" data-foto="${id}" aria-label="${label}">${d ? `<button class="btn ghost" data-web="del-mod" data-id="${id}">Volver a la original</button>` : ''}</p>`; }).join('');
-  const mods = S.site.filter(x => x.type === 'mod').sort((a, b) => a.order - b.order);
   const pago = S.site.find(x => x.id === 'pago')?.text || '';
-  return `<section class="card"><h2>Tasa BCV manual (opcional)</h2><p class="muted">La web consulta la tasa sola. Úsalo solo si no aparece o no coincide con la del BCV; vale por hoy.</p><p><input id="tasaValue" type="number" step="0.0001" min="0" value="${esc(S.site.find(x => x.id === 'tasa')?.value || '')}"> <button class="btn" data-web="save-tasa">Guardar tasa de hoy</button></p></section><section class="card"><h2>Datos para pagar la inicial</h2><p><textarea id="pagoText" rows="4" maxlength="600" style="width:100%" placeholder="Pago móvil: banco, teléfono, cédula o RIF">${esc(pago)}</textarea></p><p><button class="btn" data-web="save-pago">Guardar datos de pago</button></p></section><section class="card"><h2>Imágenes de la página principal</h2><p class="muted">Se publican al elegir el archivo.</p>${fotos}</section>${mods.map(modForm).join('')}${modForm({})}`;
+  return `<section class="card"><h2>Tasa BCV manual (opcional)</h2><p class="muted">La web consulta la tasa sola. Úsalo solo si no aparece o no coincide con la del BCV; vale por hoy.</p><p><input id="tasaValue" type="number" step="0.0001" min="0" value="${esc(S.site.find(x => x.id === 'tasa')?.value || '')}"> <button class="btn" data-web="save-tasa">Guardar tasa de hoy</button></p></section><section class="card"><h2>Datos para pagar la inicial</h2><p><textarea id="pagoText" rows="4" maxlength="600" style="width:100%" placeholder="Pago móvil: banco, teléfono, cédula o RIF">${esc(pago)}</textarea></p><p><button class="btn" data-web="save-pago">Guardar datos de pago</button></p></section><section class="card"><h2>Imágenes de la página principal</h2><p class="muted">Se publican al elegir el archivo.</p>${fotos}</section>`;
 }
+function modulosHtml() {
+  const mods = S.site.filter(x => x.type === 'mod').sort((a, b) => a.order - b.order);
+  const list = mods.map(m => `<section class="card"><h2>${esc(m.title)}</h2><p class="muted">${m.hidden ? 'Oculto' : 'Visible en la web'}</p>
+    <p><button class="btn ghost" data-ag="toggle" data-id="${esc(m.id)}">${m.hidden ? 'Mostrar' : 'Ocultar'}</button> <button class="btn ghost" data-web="del-mod" data-id="${esc(m.id)}">Eliminar</button></p>
+    <details><summary>Editar</summary>${modForm(m)}</details></section>`).join('');
+  return list + modForm({});
+}
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const isoOf = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+function orderIso(o) {
+  if (o.iso) return o.iso;
+  const x = String(o.date).match(/(\d+) de (\S+), (\d{4})/);
+  return x ? isoOf(+x[3], MESES.indexOf(x[2]), +x[1]) : '';
+}
+const ordersOn = iso => S.orders.filter(o => o.status !== 'cancelado' && orderIso(o) === iso);
+const dayMax = () => S.site.find(x => x.id === 'agenda')?.max || 3;
+let syncTimer;
+function syncDays() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    if (!S.loaded.o || !S.loaded.d) return;
+    new Set([...Object.keys(S.days), ...S.orders.map(orderIso).filter(Boolean)]).forEach(iso => {
+      const count = ordersOn(iso).length;
+      if ((S.days[iso]?.count || 0) !== count) setDoc(doc(db, 'days', iso), { count }, { merge: true }).catch(e => console.error(e));
+    });
+  }, 1500);
+}
+function agendaHtml() {
+  const { y, m } = S.cal, first = (new Date(y, m, 1).getDay() + 6) % 7, total = new Date(y, m + 1, 0).getDate();
+  let cells = ['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(d => `<b>${d}</b>`).join('') + '<span></span>'.repeat(first);
+  for (let d = 1; d <= total; d++) {
+    const iso = isoOf(y, m, d), n = ordersOn(iso).length, st = S.days[iso]?.state;
+    const closed = st === 'cerrado' || (st !== 'abierto' && n >= dayMax());
+    cells += `<button class="btn ghost" data-ag="day" data-id="${iso}" style="padding:6px 2px;${closed ? 'background:#f3dada;' : ''}${S.sel === iso ? 'outline:2px solid;' : ''}">${d}<br><small>${n || '·'}</small></button>`;
+  }
+  const st = S.days[S.sel]?.state || 'auto';
+  const detail = S.sel ? `<section class="card"><h2>${S.sel}</h2><p class="muted">Estado: ${st === 'auto' ? 'automático' : st}</p>
+    <p>${[['cerrado','No disponible'],['abierto','Disponible'],['auto','Automático']].map(([v, l]) => `<button class="btn ghost" data-ag="state" data-id="${v}">${l}</button>`).join(' ')}</p>
+    ${ordersOn(S.sel).map(o => `<p><b>${esc(o.name)}</b> (${esc(o.status)}) · ${esc(o.phone)}<br>${esc(o.detail)}</p>`).join('') || '<p class="muted">Sin pedidos.</p>'}</section>` : '';
+  return `<section class="card"><p><button class="btn ghost" data-ag="month" data-id="-1">‹</button> <b>${MESES[m]} ${y}</b> <button class="btn ghost" data-ag="month" data-id="1">›</button></p>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">${cells}</div>
+    <p><label>Máximo de pedidos por día <input id="dayMax" type="number" min="1" max="100" value="${dayMax()}" style="width:80px"></label> <button class="btn" data-ag="max">Guardar</button></p></section>${detail}`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ag]'); if (!b) return;
+  const { ag, id } = b.dataset;
+  try {
+    if (ag === 'day') S.sel = id;
+    else if (ag === 'month') { const d = new Date(S.cal.y, S.cal.m + +id, 1); S.cal = { y: d.getFullYear(), m: d.getMonth() }; S.sel = ''; }
+    else if (ag === 'state') await setDoc(doc(db, 'days', S.sel), { state: id }, { merge: true });
+    else if (ag === 'max') { await setDoc(doc(db, 'site', 'agenda'), { max: Math.max(1, +$('#dayMax').value || 3) }); toast('Máximo guardado'); }
+    else if (ag === 'toggle') await setDoc(doc(db, 'site', id), { hidden: !S.site.find(x => x.id === id)?.hidden }, { merge: true });
+    S.typing = false; render();
+  } catch (err) { fail(err); }
+});
 async function compress(file) {
   const img = await createImageBitmap(file);
   let max = 1200, out;
@@ -321,7 +375,7 @@ document.addEventListener('click', async e => {
     if (order_btn && !(price > 0)) return toast('Para "Realizar pedido" escribe el precio en $.');
     b.disabled = true;
     const old = S.site.find(x => x.id === id);
-    const data = { type: 'mod', order_btn, deal_btn, price, title, text, order: old?.order || Date.now(), img: file ? await compress(file) : old?.img || '' };
+    const data = { type: 'mod', hidden: old?.hidden || false, order_btn, deal_btn, price, title, text, order: old?.order || Date.now(), img: file ? await compress(file) : old?.img || '' };
     if (old) await setDoc(doc(db, 'site', id), data);
     else { $('#t_new').value = ''; $('#x_new').value = ''; $('#f_new').value = ''; $('#p_new').value = ''; $('#o_new').checked = $('#n_new').checked = false; await addDoc(collection(db, 'site'), data); }
     toast('Módulo publicado');
@@ -335,7 +389,8 @@ function subscribe() {
   const err = (e) => { console.error(e); toast('Error de datos: ' + (e.code || e.message)); };
   unsubs.push(onSnapshot(collection(db, 'ingredients'), s => { S.ingredients = s.docs.map(d => ({ id: d.id, ...d.data() })).sort(byName); render(); }, err));
   unsubs.push(onSnapshot(collection(db, 'recipes'), s => { S.recipes = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
-  unsubs.push(onSnapshot(collection(db, 'orders'), s => { S.orders = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)); render(); }, err));
+  unsubs.push(onSnapshot(collection(db, 'orders'), s => { S.orders = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)); S.loaded.o = true; syncDays(); render(); }, err));
+  unsubs.push(onSnapshot(collection(db, 'days'), s => { S.days = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); S.loaded.d = true; syncDays(); render(); }, err));
   unsubs.push(onSnapshot(collection(db, 'site'), s => { S.site = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
   unsubs.push(onSnapshot(doc(db, 'catalog', 'current'), s => {
     S.catalog = s.exists() ? s.data() : null;
