@@ -40,6 +40,7 @@
     @keyframes confettiFall { 0%{transform:translateY(0) rotate(0) scale(1);opacity:1} 100%{transform:translateY(85vh) rotate(720deg) scale(.4);opacity:0} }
     @media (prefers-reduced-motion: reduce) { .marquee-track{animation:none} .reveal{opacity:1;transform:none} .hero-stagger > *{opacity:1;animation:none} }
   </style>
+<style>#bienvenida{padding-top:3rem;padding-bottom:2.5rem;background:rgba(243,218,220,.35)}#bienvenida>div{max-width:48rem}</style>
 </head>
 <body class="antialiased selection:bg-blush/20 selection:text-espresso pb-24 lg:pb-0">
 
@@ -97,12 +98,19 @@
       <nav class="hidden lg:flex items-center justify-center gap-7 mt-3 pt-2.5 border-t border-[#EAE0D5]/70 text-xs font-semibold uppercase tracking-[0.14em] text-cocoa">
         <a href="#vitrina" class="hover:text-espresso transition-colors">Vitrina</a>
         <a href="#cotizador" class="hover:text-espresso transition-colors">1. Cotizador</a>
-        <a href="#empresas" class="hover:text-espresso transition-colors">2. Empresas</a>
-        <a href="#agenda" class="hover:text-espresso transition-colors">3. Agenda</a>
-        <a href="#recordatorios" class="hover:text-espresso transition-colors">4. Avisos</a>
+        <a href="#agenda" class="hover:text-espresso transition-colors">2. Agenda</a>
+        <a href="#recordatorios" class="hover:text-espresso transition-colors">3. Avisos</a>
       </nav>
     </div>
   </header>
+
+  <!-- BIENVENIDA -->
+  <section id="bienvenida" class="pt-12 pb-10 sm:pt-16 bg-blushSoft/40 border-b border-[#E7DDD0]">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+      <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-espresso mb-4">Bienvenido a nuestra nueva página web</h2>
+      <p class="text-base sm:text-lg text-cocoa leading-relaxed">Ahora en Danna’s es más fácil conectar a nuestros clientes con lo que necesitan, ofreciéndoles una experiencia de compra online fácil, segura y cercana. Queremos ser ese espacio digital donde generar pedidos sea simple y fluido, transformando la forma en que adquieren nuestros productos desde la comodidad de su hogar.</p>
+    </div>
+  </section>
 
   <!-- HERO -->
   <section class="relative pt-8 pb-14 sm:pt-12 sm:pb-20 overflow-hidden">
@@ -169,7 +177,7 @@
         <p class="text-sm text-cocoa max-w-md">Selecciona cualquier línea para cargar automáticamente sus parámetros en el cotizador instantáneo.</p>
       </div>
 
-      <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
+      <div class="grid sm:grid-cols-2 gap-6">
         <div class="editorial-card rounded-3xl overflow-hidden flex flex-col group">
           <div class="relative aspect-[4/3] overflow-hidden bg-oat">
             <img data-photo loading="lazy" src="https://images.unsplash.com/photo-1562440499-64c9a111f713?auto=format&fit=crop&w=700&q=80" alt="Tortas de Autor" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -203,26 +211,13 @@
             </div>
           </div>
         </div>
-        <div class="editorial-card rounded-3xl overflow-hidden flex flex-col group">
-          <div class="relative aspect-[4/3] overflow-hidden bg-oat">
-            <img data-photo loading="lazy" src="https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=700&q=80" alt="Cajas Corporativas" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-            <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-porcelain/90 text-[11px] font-bold text-espresso">Empresas</span>
-          </div>
-          <div class="p-5 flex-1 flex flex-col justify-between">
-            <div>
-              <h3 class="font-serif text-2xl font-semibold text-espresso">Cajas Corporativas</h3>
-              <p class="text-xs text-cocoa mt-1.5 leading-relaxed">Empaque 12×12×8 cm personalizado con tu logotipo en galletas glaseadas y sticker de marca.</p>
-            </div>
-            <div class="mt-4 pt-3 border-t border-[#F0E6DA] flex items-center justify-between">
-              <span id="priceCorp" class="text-xs font-bold text-champagne">Lotes desde 12 uds</span>
-              <a href="#empresas" class="text-xs font-bold text-blush hover:text-espresso transition-colors">Probar logo →</a>
-            </div>
-          </div>
-        </div>
+
 
       </div>
     </div>
   </section>
+
+  <div id="modulosExtra"></div>
 
   <!-- MÓDULO 1: COTIZADOR -->
   <section id="cotizador" class="py-16 sm:py-20 bg-oat/70 border-y border-[#E7DDD0] reveal">
@@ -348,70 +343,12 @@
     </div>
   </section>
 
-  <!-- MÓDULO 3: EMPRESAS -->
-  <section id="empresas" class="py-16 sm:py-20 bg-oat/70 border-y border-[#E7DDD0] reveal">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="text-center max-w-2xl mx-auto mb-12">
-        <span class="inline-block px-3.5 py-1 rounded-full bg-champagneSoft text-champagne text-xs font-bold uppercase tracking-[0.18em] mb-3">Módulo 02 · Regalos B2B</span>
-        <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-espresso">Portal Corporativo con tu Marca</h2>
-        <p class="text-sm sm:text-base text-cocoa mt-2">Sube el logotipo de tu empresa y previsualiza al instante cómo lucirá sobre nuestras galletas glaseadas y cajas regalo 12×12×8 cm.</p>
-      </div>
-
-      <div class="grid lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-5 editorial-card rounded-3xl p-6 sm:p-8 space-y-5">
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-cocoa mb-2">1. Sube tu Logotipo (PNG o JPG)</label>
-            <label for="brandLogoInput" class="flex flex-col items-center justify-center p-6 rounded-2xl border-2 border-dashed border-[#D6C6B2] bg-cream hover:border-blush cursor-pointer transition-colors text-center">
-              <svg class="w-8 h-8 text-champagne mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-              <span id="logoFileLabel" class="text-xs font-bold text-espresso">Haz clic para seleccionar archivo</span>
-              <span class="text-[11px] text-cocoa mt-1">Se proyecta automáticamente en el empaque</span>
-              <input id="brandLogoInput" type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
-            </label>
-          </div>
-          <div>
-            <div class="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs font-bold text-cocoa mb-2">
-              <span>2. Cantidad de Cajas Corporativas</span>
-              <span class="text-espresso"><span id="corpQtyVal">25</span> cajas ($<span id="corpTotalVal">225</span> USD)</span>
-            </div>
-            <input id="corpQtySlider" type="range" min="12" max="120" step="1" value="25" oninput="updateCorpQuote()" class="w-full" />
-            <p class="text-[11px] text-cocoa mt-1.5">Incluye caja 12×12×8 cm, cinta satinada, 2 galletas con logo comestible y tarjeta.</p>
-          </div>
-          <button onclick="bookCorporateOrder()" class="w-full py-3.5 px-5 rounded-full bg-espresso text-cream text-xs font-bold uppercase tracking-wider hover:bg-cocoa transition-colors">Solicitar Muestra Corporativa</button>
-        </div>
-
-        <div class="lg:col-span-7 grid sm:grid-cols-2 gap-6">
-          <div class="editorial-card rounded-3xl p-6 flex flex-col items-center text-center linen-surface">
-            <span class="text-[11px] font-bold uppercase tracking-widest text-champagne mb-4">Caja Regalo 12×12×8 cm</span>
-            <div class="w-44 h-44 rounded-2xl bg-porcelain border-2 border-[#DFD2C0] shadow-md flex flex-col items-center justify-center p-4 relative">
-              <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-3 bg-blush/30"></div>
-              <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-3 bg-blush/30"></div>
-              <div class="relative z-10 w-24 h-24 rounded-full bg-cream border border-champagne flex items-center justify-center p-2 shadow-sm overflow-hidden">
-                <img id="boxLogoPreview" alt="Logo en caja" class="max-w-full max-h-full object-contain hidden" />
-                <span id="boxLogoPlaceholder" class="font-serif text-sm font-bold text-espresso tracking-wider">TU LOGO</span>
-              </div>
-            </div>
-            <p class="text-xs text-cocoa mt-4">Sello impreso de alta definición sobre tapa blanca.</p>
-          </div>
-          <div class="editorial-card rounded-3xl p-6 flex flex-col items-center text-center linen-surface">
-            <span class="text-[11px] font-bold uppercase tracking-widest text-champagne mb-4">Galleta Glaseada Comestible</span>
-            <div class="w-44 h-44 rounded-full bg-[#E4B887] p-2.5 shadow-inner flex items-center justify-center">
-              <div class="w-full h-full rounded-full bg-porcelain border-4 border-blushSoft flex items-center justify-center p-3 overflow-hidden shadow-sm">
-                <img id="cookieLogoPreview" alt="Logo en galleta" class="max-w-full max-h-full object-contain hidden" />
-                <span id="cookieLogoPlaceholder" class="font-serif text-sm font-bold text-blush tracking-wider">TU MARCA</span>
-              </div>
-            </div>
-            <p class="text-xs text-cocoa mt-4">Impresión en papel de arroz y tintas vegetales certificadas.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- MÓDULO 4: AGENDA -->
   <section id="agenda" class="py-16 sm:py-20 reveal">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       <div class="text-center max-w-2xl mx-auto mb-12">
-        <span class="inline-block px-3.5 py-1 rounded-full bg-blushSoft text-blush text-xs font-bold uppercase tracking-[0.18em] mb-3">Módulo 03 · Disponibilidad en Vivo</span>
+        <span class="inline-block px-3.5 py-1 rounded-full bg-blushSoft text-blush text-xs font-bold uppercase tracking-[0.18em] mb-3">Módulo 02 · Disponibilidad en Vivo</span>
         <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-espresso">Agenda & Apartado de Fecha</h2>
         <p class="text-sm sm:text-base text-cocoa mt-2">Selecciona el día de tu evento para bloquear tu cupo en nuestro calendario de horneado y enviar tu solicitud por WhatsApp.</p>
       </div>
@@ -447,6 +384,10 @@
           </div>
 
           <div class="grid sm:grid-cols-2 gap-4">
+            <div style="grid-column:1/-1">
+              <label for="clientPhone" class="block text-xs font-bold text-cocoa mb-1.5">Tu número de WhatsApp</label>
+              <input id="clientPhone" type="tel" inputmode="tel" maxlength="20" placeholder="Ej: 0414 1234567" class="w-full px-4 py-3 rounded-2xl bg-cream border border-[#E5D9CA] text-sm">
+            </div>
             <div>
               <label for="clientName" class="block text-xs font-bold text-cocoa mb-1.5">Tu Nombre</label>
               <input id="clientName" type="text" placeholder="Ej: María Fernanda" class="w-full px-4 py-3 rounded-2xl bg-cream border border-[#E5D9CA] text-sm focus:outline-none focus:border-blush" />
@@ -464,11 +405,10 @@
           <div>
             <label for="orderNotes" class="block text-xs font-bold text-cocoa mb-1.5">Detalles del Pedido</label>
             <textarea id="orderNotes" rows="2" class="w-full px-4 py-3 rounded-2xl bg-cream border border-[#E5D9CA] text-sm focus:outline-none focus:border-blush">30 porciones · Cumpleaños · Buttercream Suizo ($142 USD)</textarea>
-            <p id="logoNote" class="hidden mt-2 px-3 py-2 rounded-xl bg-blushSoft/70 text-[11px] font-semibold text-espresso"></p>
           </div>
 
-          <button onclick="sendWhatsAppBooking()" class="w-full py-4 px-6 rounded-full bg-sage hover:bg-[#5c7863] text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
-            <span>Confirmar y Enviar Reserva por WhatsApp</span>
+          <button onclick="sendOrder()" class="w-full py-4 px-6 rounded-full bg-sage hover:bg-[#5c7863] text-white font-bold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+            <span>Enviar pedido</span>
           </button>
         </div>
       </div>
@@ -480,7 +420,7 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       <div class="grid lg:grid-cols-12 gap-8 items-center">
         <div class="lg:col-span-6 space-y-5">
-          <span class="inline-block px-3.5 py-1 rounded-full bg-champagneSoft text-champagne text-xs font-bold uppercase tracking-[0.18em]">Módulo 04 · Seguimiento Automático</span>
+          <span class="inline-block px-3.5 py-1 rounded-full bg-champagneSoft text-champagne text-xs font-bold uppercase tracking-[0.18em]">Módulo 03 · Seguimiento Automático</span>
           <h2 class="font-serif text-3xl sm:text-4xl font-semibold text-espresso">Recordatorios Inteligentes para tu Tranquilidad</h2>
           <p class="text-sm sm:text-base text-cocoa">Nuestro sistema programa avisos automáticos para que no tengas que preocuparte por fechas de pago, logística de entrega ni próximas celebraciones.</p>
           <div class="space-y-3 pt-2">
@@ -528,7 +468,6 @@
   <!-- BARRA MÓVIL -->
   <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-porcelain/95 backdrop-blur-md border-t border-[#E5D9CA] px-2 py-2 flex justify-around items-center text-[11px] font-semibold text-cocoa">
     <a href="#cotizador" class="flex flex-col items-center gap-0.5 text-blush"><span>🧮</span><span>Cotizar</span></a>
-    <a href="#empresas" class="flex flex-col items-center gap-0.5 hover:text-espresso"><span>🎁</span><span>Empresas</span></a>
     <a href="#agenda" class="flex flex-col items-center gap-0.5 hover:text-espresso"><span>📅</span><span>Agenda</span></a>
     <a href="#recordatorios" class="flex flex-col items-center gap-0.5 hover:text-espresso"><span>🔔</span><span>Avisos</span></a>
   </nav>
@@ -558,7 +497,6 @@
     const PRICING = {
       base: 0,             // Cargo base de tortas (USD). 0 = sin cargo; se puede definir en costeo
       depositPct: 0.5,     // Anticipo (50%)
-      corpPerBox: 9,       // Precio por caja corporativa (USD)
       showcase: {          // Precios "desde" que se muestran en la vitrina (solo texto)
         tortaFromPerServing: 2.5,
         cateringFrom: 10
@@ -602,7 +540,6 @@
       occasion: 'cumple', servings: 30, total: 142, cakeSummary: '',
       orderType: 'cake',            // 'cake' | 'corporate'
       selected: null,               // { y, m, d }
-      logoName: ''
     };
 
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -620,10 +557,6 @@
 
     /* ---------- Pedido activo (torta o corporativo) ---------- */
     function getOrder() {
-      if (state.orderType === 'corporate') {
-        const qty = parseInt($('corpQtySlider').value, 10);
-        return { total: qty * PRICING.corpPerBox, summary: `Pedido Corporativo: ${qty} Cajas Regalo 12x12x8cm con logotipo personalizado` };
-      }
       return { total: state.total, summary: state.cakeSummary };
     }
 
@@ -632,16 +565,6 @@
       const half = Math.round(o.total * PRICING.depositPct);
       $('agendaDepositDisplay').textContent = `$${half} USD`;
       $('orderNotes').value = `${o.summary} ($${o.total} USD)`;
-
-      const note = $('logoNote');
-      if (state.orderType === 'corporate') {
-        note.textContent = state.logoName
-          ? `📎 Logo cargado: ${state.logoName}. Adjúntalo en el chat de WhatsApp al enviar tu reserva.`
-          : '📎 Aún no subiste tu logo: puedes hacerlo en la sección Empresas o enviarlo por WhatsApp.';
-        note.classList.remove('hidden');
-      } else {
-        note.classList.add('hidden');
-      }
       updateReminderPreview();
     }
 
@@ -810,38 +733,6 @@
       $('priceCatering').textContent = state.catalogCatering
         ? `A partir de $${Math.round(C.base + minBites * Math.min(...C.items.map(i => i.price)))}`
         : `A partir de $${PRICING.showcase.cateringFrom}`;
-      const minBoxes = parseInt($('corpQtySlider').min, 10);
-      $('priceCorp').textContent = `Lotes desde ${minBoxes} uds · $${minBoxes * PRICING.corpPerBox}`;
-    }
-
-    /* ---------- 3. Portal corporativo ---------- */
-    function handleLogoUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        ['boxLogoPreview', 'cookieLogoPreview'].forEach(id => { const img = $(id); img.src = e.target.result; img.classList.remove('hidden'); });
-        $('boxLogoPlaceholder').classList.add('hidden');
-        $('cookieLogoPlaceholder').classList.add('hidden');
-        state.logoName = file.name;
-        $('logoFileLabel').textContent = `✓ ${file.name}`;
-        if (state.orderType === 'corporate') refreshAgenda();
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function updateCorpQuote() {
-      const qty = parseInt($('corpQtySlider').value, 10);
-      $('corpQtyVal').textContent = qty;
-      $('corpTotalVal').textContent = qty * PRICING.corpPerBox;
-      if (state.orderType === 'corporate') refreshAgenda();
-    }
-
-    function bookCorporateOrder() {
-      state.orderType = 'corporate';
-      refreshAgenda();
-      $('agenda').scrollIntoView({ behavior: 'smooth' });
-      showToast(state.logoName ? 'Recuerda adjuntar tu logo en el chat de WhatsApp.' : 'Pedido corporativo cargado en la agenda.');
     }
 
     /* ---------- 4. Calendario ---------- */
@@ -917,30 +808,23 @@
       }
     }
 
-    function sendWhatsAppBooking() {
-      if (!state.selected) { showToast('Elige una fecha disponible en el calendario.'); return; }
-      if (!/^\d{10,15}$/.test(CONFIG.whatsappNumber)) {
-        showToast('Falta configurar el número de WhatsApp (CONFIG.whatsappNumber).');
-        return;
-      }
-      launchConfetti();
-      const name = $('clientName').value.trim() || 'Cliente';
-      const zone = $('deliveryZone').value;
-      const notes = $('orderNotes').value.trim();
-      const o = getOrder();
-      const half = Math.round(o.total * PRICING.depositPct);
-
-      let msg = `Hola DANNA Haute Pâtisserie ✨ Soy *${name}*. Quisiera apartar fecha para el *${formatSelected()}*.\n\n• *Detalle:* ${notes}\n• *Entrega:* ${zone}\n• *Anticipo (50%):* $${half} USD`;
-      if (state.orderType === 'corporate' && state.logoName) msg += `\n• *Logo:* ${state.logoName} (lo adjunto en este chat)`;
-      const member = currentUser();
-      if (member) {
-        const n = LOYALTY.stampsNeeded;
-        msg += `\n• *Tarjeta de fidelidad:* ${member.code} (${Math.min(member.stamps, n)}/${n} sellos)`;
-        if (member.stamps >= n) msg += ` — tarjeta completa: aplica ${LOYALTY.discountPct}% de descuento`;
-      }
-
-      window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
-      if (state.orderType === 'corporate' && state.logoName) showToast('Recuerda adjuntar tu logo en el chat de WhatsApp.');
+    let sending = false;
+    async function sendOrder() {
+      if (sending) return;
+      if (!state.selected) return showToast('Elige una fecha disponible en el calendario.');
+      const name = $('clientName').value.trim(), phone = $('clientPhone').value.trim();
+      if (!name || phone.replace(/\D/g, '').length < 10) return showToast('Escribe tu nombre y tu número de WhatsApp.');
+      const b = window.dannaBackend;
+      if (!b) return showToast('No hay conexión. Intenta de nuevo en un momento.');
+      const o = getOrder(), member = currentUser();
+      sending = true;
+      try {
+        await b.saveOrder({ name, phone, date: formatSelected(), zone: $('deliveryZone').value, detail: $('orderNotes').value.trim().slice(0, 1000),
+          total: o.total, deposit: Math.round(o.total * PRICING.depositPct), loyalty: member ? member.code : '' });
+        launchConfetti();
+        showToast('¡Pedido recibido! Nuestro equipo te escribirá por WhatsApp.');
+      } catch (e) { console.error(e); showToast('No se pudo enviar el pedido. Intenta de nuevo.'); }
+      finally { sending = false; }
     }
 
     /* ---------- 5. Recordatorios ---------- */
@@ -1235,7 +1119,6 @@
     renderCateringControls();
     updateShowcasePrices();
     recalculateQuote();
-    updateCorpQuote();
     initCalendar();
     renderAccount();
     attachBackend();
@@ -1295,6 +1178,8 @@
           },
           logout() { return A.signOut(auth); },
           reset(email) { return A.sendPasswordResetEmail(auth, email); },
+          async saveOrder(o) { await F.addDoc(F.collection(db, 'orders'), { ...o, status: 'nuevo', createdAt: F.serverTimestamp() }); },
+          async loadSite() { return (await F.getDocs(F.collection(db, 'site'))).docs.map(d => ({ id: d.id, ...d.data() })); },
           async loadCatalog() { const s = await F.getDoc(F.doc(db, 'catalog', 'current')); return s.exists() ? s.data() : null; }
         };
         window.dispatchEvent(new Event('danna-firebase-ready'));
@@ -1303,6 +1188,23 @@
         window.dispatchEvent(new Event('danna-firebase-error'));
       }
     }
+  </script>
+<script>
+    window.addEventListener('danna-firebase-ready', async () => {
+      try {
+        const docs = await window.dannaBackend.loadSite();
+        const ok = v => typeof v === 'string' && v.startsWith('data:image/');
+        const fotos = { photo_hero: '#heroPhoto', photo_tortas: 'img[alt="Tortas de Autor"]', photo_catering: 'img[alt^="Mesa Dulce"]' };
+        docs.forEach(d => { const img = fotos[d.id] && document.querySelector(fotos[d.id]); if (img && ok(d.img)) img.src = d.img; });
+        docs.filter(d => d.type === 'mod').sort((a, b) => a.order - b.order).forEach(m => {
+          const add = (p, tag, css, text) => { const el = p.appendChild(document.createElement(tag)); el.style.cssText = css; if (text) el.textContent = text; return el; };
+          const sec = add(document.getElementById('modulosExtra'), 'section', 'max-width:48rem;margin:0 auto;padding:2.5rem 1rem;text-align:center');
+          add(sec, 'h2', 'font-size:1.875rem;margin-bottom:1rem', m.title).className = 'font-serif text-espresso font-semibold';
+          if (ok(m.img)) add(sec, 'img', 'max-width:100%;margin:0 auto 1rem;border-radius:1.5rem').src = m.img;
+          add(sec, 'p', 'white-space:pre-line;line-height:1.7', m.text).className = 'text-cocoa';
+        });
+      } catch (e) { console.warn('Contenido no disponible', e); }
+    });
   </script>
 </body>
 </html>
