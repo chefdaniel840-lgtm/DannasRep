@@ -412,6 +412,7 @@
             <input id="refImg" type="file" accept="image/*" onchange="pickImage(this)" class="w-full text-xs text-cocoa">
             <img id="refImgPreview" alt="" style="display:none;max-height:140px;margin-top:8px;border-radius:12px">
           </div>
+          <p id="bsInfo" class="text-sm font-bold text-espresso" style="white-space:pre-line">Consultando la tasa BCV…</p>
           <p id="payInfo" class="text-xs text-espresso" style="white-space:pre-line">Para pagar el anticipo, nuestro equipo te indica los datos por WhatsApp.</p>
           <div>
             <label for="proofImg" class="block text-xs font-bold text-cocoa mb-1.5">Capture del pago de la inicial (obligatorio)</label>
@@ -568,6 +569,7 @@
 
     /* ---------- Pedido activo (torta o corporativo) ---------- */
     function getOrder() {
+      if (state.orderType === 'module') return { total: state.mod.price, summary: `Pedido: ${state.mod.title}` };
       return { total: state.total, summary: state.cakeSummary };
     }
 
@@ -576,6 +578,7 @@
       const half = Math.round(o.total * PRICING.depositPct);
       $('agendaDepositDisplay').textContent = `$${half} USD`;
       $('orderNotes').value = `${o.summary} ($${o.total} USD)`;
+      showBs();
       updateReminderPreview();
     }
 
@@ -819,6 +822,26 @@
       }
     }
 
+    const caracasDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Caracas' });
+    const fmtBs = n => 'Bs. ' + n.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let apiRate = 0, manualRate = 0;
+    const bcvRate = () => manualRate || apiRate;
+    function showBs() {
+      const usd = Math.round(getOrder().total * PRICING.depositPct), r = bcvRate();
+      $('bsInfo').textContent = r
+        ? `Inicial a pagar: $${usd} = ${fmtBs(usd * r)}\nTasa BCV: ${fmtBs(r)} por dólar`
+        : `Inicial a pagar: $${usd}. No pudimos consultar la tasa BCV; confirma el monto en Bs. con nuestro equipo antes de pagar.`;
+    }
+    async function loadRate() {
+      try {
+        const res = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { cache: 'no-store' });
+        if (!res.ok) throw new Error(res.status);
+        apiRate = Number((await res.json()).promedio) || 0;
+      } catch (e) { apiRate = 0; console.warn('Tasa BCV no disponible', e); }
+      showBs();
+    }
+    window.addEventListener('load', loadRate);
+    setInterval(loadRate, 30 * 60 * 1000);
     let sending = false;
     const images = { refImg: '', proofImg: '' };
     async function shrink(file) {
@@ -856,7 +879,7 @@
       const o = getOrder(), member = currentUser();
       sending = true;
       try {
-        await b.saveOrder({ name, phone, date: formatSelected(), zone: $('deliveryZone').value, detail: $('orderNotes').value.trim().slice(0, 1000),
+        await b.saveOrder({ name, phone, date: formatSelected(), zone: $('deliveryZone').value, detail: $('orderNotes').value.trim().slice(0, 900) + (bcvRate() ? ` | Inicial: ${fmtBs(Math.round(o.total * PRICING.depositPct) * bcvRate())} (tasa ${bcvRate()})` : ''),
           total: o.total, deposit: Math.round(o.total * PRICING.depositPct), loyalty: member ? member.code : '', ref: images.refImg, proof: images.proofImg });
         setImage('refImg', ''); setImage('proofImg', '');
         launchConfetti();
@@ -1228,12 +1251,18 @@
     }
   </script>
 <script>
+    // Al volver a la vitrina o al cotizador, el pedido vuelve a ser el de la torta o catering
+    ['vitrina', 'cotizador'].forEach(id => ['click', 'input'].forEach(ev => document.getElementById(id).addEventListener(ev, () => {
+      if (state.orderType === 'module') { state.orderType = 'cake'; refreshAgenda(); }
+    })));
     window.addEventListener('danna-firebase-ready', async () => {
       try {
         const docs = await window.dannaBackend.loadSite();
         const ok = v => typeof v === 'string' && v.startsWith('data:image/');
         const fotos = { photo_hero: '#heroPhoto', photo_tortas: 'img[alt="Tortas de Autor"]', photo_catering: 'img[alt^="Mesa Dulce"]' };
         docs.forEach(d => { const img = fotos[d.id] && document.querySelector(fotos[d.id]); if (img && ok(d.img)) img.src = d.img; });
+        const tasa = docs.find(d => d.id === 'tasa');
+        if (tasa && tasa.date === caracasDay() && tasa.value > 0) { manualRate = tasa.value; showBs(); }
         const pay = docs.find(d => d.id === 'pago');
         if (pay?.text) document.getElementById('payInfo').textContent = 'Datos para pagar la inicial:\n' + pay.text;
         docs.filter(d => d.type === 'mod').sort((a, b) => a.order - b.order).forEach(m => {
@@ -1242,6 +1271,33 @@
           add(sec, 'h2', 'font-size:1.875rem;margin-bottom:1rem', m.title).className = 'font-serif text-espresso font-semibold';
           if (ok(m.img)) add(sec, 'img', 'max-width:100%;margin:0 auto 1rem;border-radius:1.5rem').src = m.img;
           add(sec, 'p', 'white-space:pre-line;line-height:1.7', m.text).className = 'text-cocoa';
+          const btnCss = 'margin:1rem .35rem 0;padding:.8rem 1.4rem;border-radius:999px;font-weight:700;font-size:.875rem;';
+          if (m.order_btn && m.price > 0) {
+            const b = add(sec, 'button', btnCss + 'background:#4a332a;color:#fff', `Realizar pedido · $${m.price}`);
+            b.type = 'button';
+            b.onclick = () => { state.orderType = 'module'; state.mod = { title: m.title, price: m.price }; refreshAgenda(); document.getElementById('agenda').scrollIntoView({ behavior: 'smooth' }); };
+          }
+          if (m.deal_btn) {
+            const b = add(sec, 'button', btnCss + 'border:1px solid #4a332a', 'Realizar negociación');
+            b.type = 'button';
+            const box = add(sec, 'div', 'display:none;max-width:24rem;margin:1rem auto 0');
+            const field = (tag, hint, max) => { const el = add(box, tag, 'width:100%;margin-bottom:.5rem;padding:.7rem 1rem;border:1px solid #E5D9CA;border-radius:1rem'); el.placeholder = hint; el.maxLength = max; return el; };
+            const name = field('input', 'Tu nombre', 90), phone = field('input', 'Tu número de WhatsApp', 20), note = field('textarea', '¿Qué te gustaría negociar? (cantidad, fecha…)', 700);
+            const send = add(box, 'button', btnCss + 'background:#4a332a;color:#fff', 'Enviar solicitud');
+            send.type = 'button';
+            b.onclick = () => { box.style.display = box.style.display === 'none' ? 'block' : 'none'; };
+            send.onclick = async () => {
+              if (!name.value.trim() || phone.value.replace(/\D/g, '').length < 10) return showToast('Escribe tu nombre y tu número de WhatsApp.');
+              send.disabled = true;
+              try {
+                await window.dannaBackend.saveOrder({ name: name.value.trim(), phone: phone.value.trim(), date: 'Por acordar', zone: 'Negociación',
+                  detail: `Negociación: ${m.title}. ${note.value.trim()}`, total: 0, deposit: 0, loyalty: '', ref: '', proof: '' });
+                box.style.display = 'none'; name.value = phone.value = note.value = '';
+                showToast('¡Solicitud enviada! Te escribiremos por WhatsApp.');
+              } catch (e) { console.error(e); showToast('No se pudo enviar. Intenta de nuevo.'); }
+              finally { send.disabled = false; }
+            };
+          }
         });
       } catch (e) { console.warn('Contenido no disponible', e); }
     });

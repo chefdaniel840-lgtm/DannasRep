@@ -276,6 +276,8 @@ function modForm(m) {
   return `<section class="card"><h2>${m.id ? 'Editar módulo' : 'Nuevo módulo'}</h2>
     <p><input id="t_${k}" placeholder="Título" maxlength="100" value="${esc(m.title || '')}" style="width:100%"></p>
     <p><textarea id="x_${k}" rows="4" maxlength="3000" placeholder="Información" style="width:100%">${esc(m.text || '')}</textarea></p>
+    <p><label><input type="checkbox" id="o_${k}" ${m.order_btn ? 'checked' : ''}> Botón "Realizar pedido"</label> · Precio $ <input type="number" min="0" step="0.01" id="p_${k}" value="${esc(m.price || '')}" style="width:100px"></p>
+    <p><label><input type="checkbox" id="n_${k}" ${m.deal_btn ? 'checked' : ''}> Botón "Realizar negociación"</label></p>
     ${thumb(m)}<p><label>Imagen (opcional) <input type="file" accept="image/*" id="f_${k}"></label></p>
     <p><button class="btn" data-web="save-mod" data-id="${k}">${m.id ? 'Guardar cambios' : 'Publicar módulo'}</button>
     ${m.id ? `<button class="btn ghost" data-web="del-mod" data-id="${k}">Eliminar</button>` : ''}</p></section>`;
@@ -285,7 +287,7 @@ function webHtml() {
     return `<p><b>${label}</b></p>${thumb(d)}<p><input type="file" accept="image/*" data-foto="${id}" aria-label="${label}">${d ? `<button class="btn ghost" data-web="del-mod" data-id="${id}">Volver a la original</button>` : ''}</p>`; }).join('');
   const mods = S.site.filter(x => x.type === 'mod').sort((a, b) => a.order - b.order);
   const pago = S.site.find(x => x.id === 'pago')?.text || '';
-  return `<section class="card"><h2>Datos para pagar la inicial</h2><p><textarea id="pagoText" rows="4" maxlength="600" style="width:100%" placeholder="Pago móvil: banco, teléfono, cédula o RIF">${esc(pago)}</textarea></p><p><button class="btn" data-web="save-pago">Guardar datos de pago</button></p></section><section class="card"><h2>Imágenes de la página principal</h2><p class="muted">Se publican al elegir el archivo.</p>${fotos}</section>${mods.map(modForm).join('')}${modForm({})}`;
+  return `<section class="card"><h2>Tasa BCV manual (opcional)</h2><p class="muted">La web consulta la tasa sola. Úsalo solo si no aparece o no coincide con la del BCV; vale por hoy.</p><p><input id="tasaValue" type="number" step="0.0001" min="0" value="${esc(S.site.find(x => x.id === 'tasa')?.value || '')}"> <button class="btn" data-web="save-tasa">Guardar tasa de hoy</button></p></section><section class="card"><h2>Datos para pagar la inicial</h2><p><textarea id="pagoText" rows="4" maxlength="600" style="width:100%" placeholder="Pago móvil: banco, teléfono, cédula o RIF">${esc(pago)}</textarea></p><p><button class="btn" data-web="save-pago">Guardar datos de pago</button></p></section><section class="card"><h2>Imágenes de la página principal</h2><p class="muted">Se publican al elegir el archivo.</p>${fotos}</section>${mods.map(modForm).join('')}${modForm({})}`;
 }
 async function compress(file) {
   const img = await createImageBitmap(file);
@@ -310,15 +312,18 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-web]'); if (!b) return;
   const { web, id } = b.dataset;
   try {
+    if (web === 'save-tasa') { await setDoc(doc(db, 'site', 'tasa'), { value: +$('#tasaValue').value || 0, date: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Caracas' }) }); return toast('Tasa guardada'); }
     if (web === 'save-pago') { await setDoc(doc(db, 'site', 'pago'), { text: $('#pagoText').value.trim() }); return toast('Datos de pago publicados'); }
     if (web !== 'save-mod') { if (confirm('¿Seguro que quieres eliminarlo?')) await deleteDoc(doc(db, web === 'del-order' ? 'orders' : 'site', id)); return; }
     const title = $('#t_' + id).value.trim(), text = $('#x_' + id).value.trim(), file = $('#f_' + id).files[0];
     if (!title) return toast('Escribe un título.');
+    const order_btn = $('#o_' + id).checked, deal_btn = $('#n_' + id).checked, price = +$('#p_' + id).value || 0;
+    if (order_btn && !(price > 0)) return toast('Para "Realizar pedido" escribe el precio en $.');
     b.disabled = true;
     const old = S.site.find(x => x.id === id);
-    const data = { type: 'mod', title, text, order: old?.order || Date.now(), img: file ? await compress(file) : old?.img || '' };
+    const data = { type: 'mod', order_btn, deal_btn, price, title, text, order: old?.order || Date.now(), img: file ? await compress(file) : old?.img || '' };
     if (old) await setDoc(doc(db, 'site', id), data);
-    else { $('#t_new').value = ''; $('#x_new').value = ''; $('#f_new').value = ''; await addDoc(collection(db, 'site'), data); }
+    else { $('#t_new').value = ''; $('#x_new').value = ''; $('#f_new').value = ''; $('#p_new').value = ''; $('#o_new').checked = $('#n_new').checked = false; await addDoc(collection(db, 'site'), data); }
     toast('Módulo publicado');
   } catch (err) { b.disabled = false; fail(err); }
 });
